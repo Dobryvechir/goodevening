@@ -303,6 +303,9 @@ $ #Klávesové skratky#
 
  ~Special commands~@SpecCmd@
 
+ #Alt+"+"# (na hlavnej alebo numerickej klávesnici) funguje všade presne
+ ako #Ins# (pre klávesnice bez klávesu Insert).
+
 
 @MenuCmd
 $ #Menu control commands#

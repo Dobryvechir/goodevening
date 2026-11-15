@@ -106,6 +106,8 @@ impl KeyChord {
     /// * With Ctrl/Alt, letters are lowercased and Shift is kept (`Ctrl+Shift+A`).
     /// * AltGr (reported as Ctrl+Alt on Windows) followed by a non-letter is a plain character.
     /// * `BackTab` becomes `Shift+Tab`.
+    /// * `Alt+"+"` (main keyboard or numpad) becomes plain `Ins`, an alternative for
+    ///   keyboards without an Insert key.
     pub fn from_event(ev: &KeyEvent) -> Option<KeyChord> {
         if ev.kind == KeyEventKind::Release {
             return None;
@@ -124,6 +126,11 @@ impl KeyChord {
             KeyCode::BackTab => {
                 mods = mods | Mods::SHIFT;
                 KeyCode::Tab
+            }
+            KeyCode::Char('+') if mods.alt() && !mods.ctrl() => {
+                // Alt+"+" (Shift may be reported for "+" on the main keyboard).
+                mods = Mods::NONE;
+                KeyCode::Insert
             }
             KeyCode::Char(c) => {
                 if mods.ctrl() && mods.alt() && !c.is_ascii_alphanumeric() {
@@ -276,6 +283,19 @@ mod tests {
         assert_eq!(k, KeyChord::plain(KeyCode::Char('@')));
         let k = KeyChord::from_event(&ev(KeyCode::BackTab, KeyModifiers::SHIFT)).unwrap();
         assert_eq!(k, KeyChord::shift(KeyCode::Tab));
+    }
+
+    #[test]
+    fn alt_plus_is_insert() {
+        let k = KeyChord::from_event(&ev(KeyCode::Char('+'), KeyModifiers::ALT)).unwrap();
+        assert_eq!(k, KeyChord::plain(KeyCode::Insert));
+        let k = KeyChord::from_event(&ev(KeyCode::Char('+'), KeyModifiers::ALT | KeyModifiers::SHIFT)).unwrap();
+        assert_eq!(k, KeyChord::plain(KeyCode::Insert));
+        // Plain "+" and AltGr+"+" stay characters.
+        let k = KeyChord::from_event(&ev(KeyCode::Char('+'), KeyModifiers::NONE)).unwrap();
+        assert_eq!(k, KeyChord::plain(KeyCode::Char('+')));
+        let k = KeyChord::from_event(&ev(KeyCode::Char('+'), KeyModifiers::CONTROL | KeyModifiers::ALT)).unwrap();
+        assert_eq!(k, KeyChord::plain(KeyCode::Char('+')));
     }
 
     #[test]

@@ -303,6 +303,9 @@ $ #Popis funkčních kláves#
 
  ~Special commands~@SpecCmd@
 
+ #Alt+"+"# (na hlavní klávesnici nebo numerické klávesnici) funguje všude
+ přesně jako #Ins# (pro klávesnice bez klávesy Insert).
+
 
 @MenuCmd
 $ #Menu control commands#

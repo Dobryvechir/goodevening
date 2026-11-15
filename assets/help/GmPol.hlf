@@ -308,6 +308,9 @@ $ #Skróty klawiszowe#
 
  ~Polecenia specjalne~@SpecCmd@
 
+ #Alt+"+"# (na klawiaturze głównej lub numerycznej) działa wszędzie dokładnie
+ tak samo jak #Ins# (dla klawiatur bez klawisza Insert).
+
 
 @MenuCmd
 $ #Polecenia kontroli menu#

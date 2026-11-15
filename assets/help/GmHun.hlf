@@ -313,6 +313,9 @@ $ #Billentyűparancsok#
 
  ~Special commands~@SpecCmd@
 
+ Az #Alt+"+"# (fő billentyűzeten vagy numerikus billentyűzeten) mindenhol
+ pontosan úgy működik, mint az #Ins# (Insert billentyű nélküli billentyűzetekhez).
+
 
 @MenuCmd
 $ #Menu control commands#

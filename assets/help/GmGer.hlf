@@ -308,6 +308,9 @@ $ #Tastaturreferenz#
 
  ~Special commands~@SpecCmd@
 
+ #Alt+"+"# (Haupttastatur oder Ziffernblock) wirkt überall genau wie #Ins#
+ (für Tastaturen ohne Einfg-Taste).
+
 
 @MenuCmd
 $ #Menu control commands#

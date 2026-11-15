@@ -304,6 +304,9 @@ $ #Keyboard reference#
 
  ~Special commands~@SpecCmd@
 
+ #Alt+"+"# (on the main keyboard or numpad) works exactly like #Ins# everywhere
+ (for keyboards without an Insert key).
+
 
 @MenuCmd
 $ #Menu control commands#

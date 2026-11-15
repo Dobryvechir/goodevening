@@ -311,6 +311,9 @@ $ #Référence du clavier#
 
  ~Commandes spéciales~@SpecCmd@
 
+ #Alt+"+"# (clavier principal ou pavé numérique) fonctionne partout exactement
+ comme #Ins# (pour les claviers sans touche Insert).
+
 
 @MenuCmd
 $ #Commandes de contrôle des menus#

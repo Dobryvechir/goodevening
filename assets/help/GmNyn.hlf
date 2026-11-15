@@ -304,6 +304,9 @@ $ #Tastaturoversikt#
 
  ~Spesialkommandoar~@SpecCmd@
 
+ #Alt+"+"# (på hovudtastaturet eller taltastaturet) verkar overalt nøyaktig
+ som #Ins# (for tastatur utan Insert-tast).
+
 
 @MenuCmd
 $ #Kommandoar for menystyring#
