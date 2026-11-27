@@ -117,6 +117,10 @@ pub fn main(args: &[String]) -> ExitCode {
     };
     match codec::transform_file(mode, &ops, Path::new(input_file), Path::new(output_file)) {
         Ok(()) => ExitCode::SUCCESS,
+        Err(e) if e == codec::CORRUPTED => {
+            eprintln!("gm: {input_file}: {e}");
+            ExitCode::FAILURE
+        }
         Err(e) => {
             eprintln!("gm: {e}");
             ExitCode::FAILURE

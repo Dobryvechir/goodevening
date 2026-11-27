@@ -52,7 +52,7 @@ gm --e|--d|--pe|--pd <key_file> <input_file> <output_file>
   -e[line] <file>    open the file in the editor
   -p, --portable     keep settings in gm-profile next to the executable
   --profile <dir>    use <dir> for settings and state
-  --lang <name>      interface language (English, Russian, Ukrainian, …)
+  --lang <name>      interface language (English, Norwegian, Ukrainian, …)
   --colors <mode>    auto, 16 or truecolor
   --pos <where>      move and resize the console window (see below)
   --lpath <dir>      current folder of the left panel (see below)
@@ -73,7 +73,7 @@ gm --e|--d|--pe|--pd <key_file> <input_file> <output_file>
 line utility (no panels). The result is byte for byte the same as
 `python codec.py e|d key_file input_file output_file`.
 
-The key file is scanned for `*`, `+` and `^`, each followed by hex digits;
+The key file is scanned for `*`, `+`, `^`, `$`, `#` and `@`, each followed by hex digits;
 the operations are applied in key order when encoding and undone in reverse
 order when decoding:
 
@@ -82,6 +82,26 @@ order when decoding:
 | `^<hex>` | `data[i] ^= code[i % len]` (absolute file position) |
 | `+<hex>` | `data[i] = data[i] + code[i % len]` (mod 256) |
 | `*<hex>` | big-endian 2-byte numbers forming a permutation of 0..N-1; every full block of N bytes becomes `new[j] = old[code[j]]` |
+| `$<hex>` | inserts the bytes at the very beginning of the file |
+| `#<hex>` | appends the bytes at the very end of the file |
+| `@<hex>` | checksum: appends the N-byte sum of the original data (see below) |
+
+`@` reads at most 4 hex digits (further digits are skipped) as a number N,
+which must be a power of 2 (`@1`, `@2`, `@4`, `@08`, …, `@8000`); otherwise
+the `@` is ignored. Only the first valid `@` counts, wherever it is in the
+key, and it runs before all other operations: the original data is split into
+N-byte big-endian words (the last one padded with zeros) and their sum modulo
+2^(8·N) is appended as N bytes. `@08` thus appends the 64-bit sum of all
+8-byte words. Decoding removes these N bytes, sums the decoded data again and
+reports the file as corrupted (nothing is written or opened) when they differ.
+
+`$` and `#` count only before the first or after the last of the `^`, `+`,
+`*` operations; between them they are ignored. Leading `$`/`#` bytes are added
+first and then transformed together with the data by `^`, `+`, `*` (positions
+count from the new beginning); trailing ones are added to the result as they
+are. Decoding checks and removes these bytes: if they do not match, the file
+is reported as corrupted and the output file is not written (an existing one
+is left unchanged).
 
 `--pe` / `--pd` first ask for a password (hidden; read as one line when stdin
 is redirected) and unmask the key file with it: `key[i] ^= password[i % len]`.

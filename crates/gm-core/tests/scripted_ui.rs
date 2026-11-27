@@ -620,6 +620,72 @@ fn encoded_file_with_password_asks_once() {
 }
 
 #[test]
+fn encoded_file_with_prefix_suffix_opens_and_corrupted_one_does_not() {
+    let mut f = fixture("encwrap", vec![]);
+    let key = add_config(&mut f, "wenc", "txt", None);
+    // Leading and trailing `$` / `#` around the usual operations.
+    std::fs::write(&key, format!("$4c45 #4144 {ENC_KEY} $544d #5845")).unwrap();
+    let good = f.left().join("good.wenc");
+    encode_bytes(&f, &key, None, b"wrapped text\n", &good);
+    let enc = std::fs::read(&good).unwrap();
+    assert!(enc.starts_with(b"TM") && enc.ends_with(b"XE"));
+    let mut bad = enc.clone();
+    bad[1] ^= 1;
+    std::fs::write(f.left().join("bad.wenc"), &bad).unwrap();
+    f.app.left.files.reload();
+    // The good one opens in the viewer.
+    f.cursor_to("good.wenc");
+    f.app.handle_event(plain(KeyCode::F(3)));
+    assert!(f.screen().contains("wrapped text"));
+    f.app.handle_event(plain(KeyCode::Esc));
+    assert!(f.app.encoded.decoded_files().is_empty());
+    // The corrupted one shows an error and opens nothing.
+    f.cursor_to("bad.wenc");
+    f.app.ui.term.push_event(plain(KeyCode::Enter));
+    f.app.handle_event(plain(KeyCode::F(3)));
+    assert!(f.app.current.is_none());
+    assert!(f.app.encoded.decoded_files().is_empty());
+    assert_eq!(std::fs::read(f.left().join("bad.wenc")).unwrap(), bad, "original changed");
+}
+
+#[test]
+fn encoded_file_with_checksum_opens_and_changed_one_does_not() {
+    let mut f = fixture("encsum", vec![]);
+    let key = add_config(&mut f, "senc", "txt", None);
+    // `@08` checksum together with `$` / `#` and the usual operations.
+    std::fs::write(&key, format!("$4c45 @08 {ENC_KEY} #5845")).unwrap();
+    let good = f.left().join("good.senc");
+    encode_bytes(&f, &key, None, b"checked text\n", &good);
+    let enc = std::fs::read(&good).unwrap();
+    assert_eq!(enc.len(), 2 + 13 + 8 + 2);
+    // A changed data byte (the `$`/`#` bytes are intact): only `@` catches it.
+    let mut bad = enc.clone();
+    bad[5] ^= 0x20;
+    std::fs::write(f.left().join("bad.senc"), &bad).unwrap();
+    f.app.left.files.reload();
+    f.cursor_to("good.senc");
+    f.app.handle_event(plain(KeyCode::F(3)));
+    assert!(f.screen().contains("checked text"));
+    f.app.handle_event(plain(KeyCode::Esc));
+    // F4 on the changed one: error, no editor, no decoded copy.
+    f.cursor_to("bad.senc");
+    f.app.ui.term.push_event(plain(KeyCode::Enter));
+    f.app.handle_event(plain(KeyCode::F(4)));
+    assert!(f.app.current.is_none());
+    assert!(f.app.encoded.decoded_files().is_empty());
+    assert_eq!(std::fs::read(f.left().join("bad.senc")).unwrap(), bad, "original changed");
+    // Edit and save the good one: still a valid checksum.
+    f.cursor_to("good.senc");
+    f.app.handle_event(plain(KeyCode::F(4)));
+    for e in text("ok ") {
+        f.app.handle_event(e);
+    }
+    f.app.handle_event(plain(KeyCode::F(2)));
+    f.app.handle_event(plain(KeyCode::Esc));
+    assert_eq!(decode_bytes(&f, &key, None, &good), b"ok checked text\n");
+}
+
+#[test]
 fn encoded_file_cancelled_password_opens_nothing() {
     let mut f = fixture("encpwcancel", vec![]);
     let key = add_config(&mut f, "penc", "txt", Some("pw"));
