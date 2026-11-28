@@ -2,8 +2,8 @@
 
 use crate::dialog::DialogBuilder;
 use crate::draw;
-use crate::ui::Ui;
-use gm_term::{Buffer, PaletteId, Rect, style};
+use crate::ui::{Flow, Modal, Ui};
+use gm_term::{Buffer, Event, MouseEventKind, PaletteId, Rect, style};
 use gm_text::width::str_width;
 
 fn build(title: &str, text: &str, buttons: &[&str], warn: bool, screen_w: u16) -> crate::Dialog {
@@ -102,6 +102,46 @@ pub fn draw_box(ui: &mut Ui, bg: &Buffer, title: &str, lines: &[String]) {
             draw::put(buf, r.x + 5, r.y + 2 + i as u16, l, text, (w - 10) as usize);
         }
     });
+}
+
+/// Centered box with centered text lines that closes on any key press or mouse click.
+pub fn info_box(ui: &mut Ui, title: &str, lines: &[String]) {
+    struct InfoBox<'a> {
+        title: &'a str,
+        lines: &'a [String],
+    }
+    impl Modal for InfoBox<'_> {
+        fn render(&mut self, buf: &mut Buffer, screen: Rect) -> Option<(u16, u16)> {
+            let content = self.lines.iter().map(|l| str_width(l)).max().unwrap_or(0).max(str_width(self.title) + 2) as u16;
+            let w = (content + 10).clamp(30, screen.width.saturating_sub(2).max(30));
+            let h = self.lines.len() as u16 + 4;
+            let r = draw::centered(screen, w, h);
+            let text = style(PaletteId::DialogText);
+            draw::fill(buf, r, ' ', text);
+            draw::frame(
+                buf,
+                Rect::new(r.x + 3, r.y + 1, r.width - 6, r.height - 2),
+                true,
+                style(PaletteId::DialogBox),
+                Some((self.title, style(PaletteId::DialogBoxTitle))),
+            );
+            draw::shadow(buf, r);
+            let inner = (w - 10) as usize;
+            for (i, l) in self.lines.iter().enumerate() {
+                let pad = inner.saturating_sub(str_width(l)) / 2;
+                draw::put(buf, r.x + 5 + pad as u16, r.y + 2 + i as u16, l, text, inner - pad);
+            }
+            None
+        }
+        fn handle(&mut self, ev: &Event, _ui: &mut Ui) -> Flow {
+            match ev {
+                Event::Key(_) => Flow::Done,
+                Event::Mouse(m) if matches!(m.kind, MouseEventKind::Down(_)) => Flow::Done,
+                _ => Flow::Continue,
+            }
+        }
+    }
+    let _ = ui.run_modal(&mut InfoBox { title, lines });
 }
 
 /// A text progress bar of `width` cells: `█████░░░░░`.

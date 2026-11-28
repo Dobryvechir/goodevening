@@ -39,6 +39,7 @@ db_panel = ["dep:mod-db-panel"]
 
 [dependencies]
 gm-core = { workspace = true }
+gm-text = { workspace = true }
 gm-term = { workspace = true }
 gm-ui = { workspace = true }
 gm-config = { workspace = true }

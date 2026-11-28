@@ -67,7 +67,7 @@ pub fn install_panic_hook(report_dir: std::path::PathBuf) {
     let prev = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         restore_terminal();
-        let msg = format!("Goodevening Manager {} crashed.\n{info}\n\n{}\n", env!("CARGO_PKG_VERSION"), std::backtrace::Backtrace::force_capture());
+        let msg = format!("Goodevening Manager {} crashed.\n{info}\n\n{}\n", gm_text::VERSION, std::backtrace::Backtrace::force_capture());
         let file = report_dir.join("gm-crash.log");
         if std::fs::write(&file, &msg).is_ok() {
             eprintln!("A crash report was written to {}", file.display());

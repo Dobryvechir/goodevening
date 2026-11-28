@@ -88,6 +88,8 @@ pub fn bar(app: &App) -> MenuBar {
         MenuItem::new(msg(MsgId::MMenuEncodedArchives)),
         item(app, MsgId::MMenuWindowsList, Command::Screens),
         MenuItem::new(msg(MsgId::MMenuProcessList)),
+        MenuItem::separator(),
+        MenuItem::new("About"),
     ];
     let options = vec![
         MenuItem::new(msg(MsgId::MMenuSystemSettings)),
@@ -348,6 +350,7 @@ pub fn main_menu(app: &mut App) {
             18 => crate::encoded::configure(app),
             19 => screens(app),
             20 => crate::exec::execute_line(app, "proc:"),
+            22 => about_window(app),
             _ => {}
         },
         3 => match it {
@@ -638,13 +641,12 @@ pub fn find_file(app: &mut App, folders_only: bool) {
     }
 }
 
-pub fn about(app: &mut App) {
-    let modules: Vec<String> = app.modules.iter().map(|m| m.title()).collect();
-    let text = format!(
-        "Goodevening Manager {}\nA Rust-based cross-platform app for {}\n inspired by Midnight Commander and Far Manager\nCopyright © 2026 Danyil Dobryvechir\n\nModules: {}",
-        env!("CARGO_PKG_VERSION"),
-        gm_platform::os_name(),
-        if modules.is_empty() { "-".into() } else { modules.join(", ") }
-    );
-    message(&mut app.ui, "gm:about", &text, &[msg(MsgId::MOk)]);
+/// F9 → Commands → About.
+pub fn about_window(app: &mut App) {
+    let lines = [
+        format!("Goodevening Manager {}", gm_text::VERSION),
+        format!("Copyright by Movna Hatka, 2026 - {}", jiff::Zoned::now().year()),
+        "Developers: Danyil Dobryvechir, Olha Dobryvechir, Volodymyr Dobryvechir".to_string(),
+    ];
+    gm_ui::message::info_box(&mut app.ui, "About", &lines);
 }

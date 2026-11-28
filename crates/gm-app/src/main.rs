@@ -117,7 +117,7 @@ fn parse_args() -> Result<Args, String> {
                 std::process::exit(0);
             }
             "--version" => {
-                println!("gm {}", env!("CARGO_PKG_VERSION"));
+                println!("gm {}", gm_text::VERSION);
                 std::process::exit(0);
             }
             "-p" | "--portable" => a.portable = true,

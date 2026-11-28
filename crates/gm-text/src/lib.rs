@@ -2,6 +2,9 @@
 //! line endings, Far-style file masks, natural sort and regex syntax.
 #![forbid(unsafe_code)]
 
+/// Program version shown in the About window, `--version` and crash reports.
+pub const VERSION: &str = "1.0.0";
+
 pub mod codepage;
 pub mod eol;
 pub mod masks;

@@ -138,7 +138,7 @@ pub fn execute_line(app: &mut App, line: &str) {
         return;
     }
     if lower == "gm:about" {
-        crate::menus::about(app);
+        crate::menus::about_window(app);
         return;
     }
     // Module prefixes: "prefix:argument" (a single letter before ':' is a drive).
