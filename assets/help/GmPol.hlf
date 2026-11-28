@@ -3082,7 +3082,7 @@ kodowa ANSI, ale można zmienić to ustawienie w oknie ~Ustawień edytora~@Edito
  #F10, F4, Esc#            Wyjście z programu
  #Shift+F10#               Zapisanie i wyjście
  #Ctrl+F10#                Przeskakuje w oknie plików do bieżącego (edytowanego) pliku
- #F11#                     Wywołuje menu "#Tools#" (narzędzia)
+ #F11, Shift+F11#          Wywołuje menu "#Tools#" (narzędzia)
  #Alt+F11#                 Pokazuje ~Historię podglądu i edycji plików~@HistoryViews@
  #Alt+BS, Ctrl+Z#          Cofnięcie
  #Ctrl+Shift+Z#            Ponowienie

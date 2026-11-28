@@ -3086,7 +3086,7 @@ kan endres i dialogen ~Redigeringsinnstillinger~@EditorSettings@.
  #F10, F4, Esc#              Avslutt
  #Shift+F10#                 Lagre og avslutt
  #Ctrl+F10#                  Gå til gjeldende fil
- #F11#                       Åpne menyen "#Tools#" (verktøy)
+ #F11, Shift+F11#            Åpne menyen "#Tools#" (verktøy)
  #Alt+F11#                   Vis ~historikken for visning og redigering~@HistoryViews@
  #Alt+BS, Ctrl+Z#            Angre
  #Ctrl+Shift+Z#              Gjør om

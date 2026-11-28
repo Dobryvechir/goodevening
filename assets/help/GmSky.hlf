@@ -3063,7 +3063,7 @@ behavior can be changed in the ~Editor settings~@EditorSettings@ dialog.
  #F10, F4, Esc#            Koniec
  #Shift+F10#               Uložiť súbor a koniec
  #Ctrl+F10#                Position to the current file
- #F11#                     Zobrazí menu "#Tools#" (nástroje)
+ #F11, Shift+F11#          Zobrazí menu "#Tools#" (nástroje)
  #Alt+F11#                 Display ~file view and edit history~@HistoryViews@
  #Alt+BS, Ctrl+Z#          Odvolanie poslednej operácie
  #Ctrl+Shift+Z#            Redo

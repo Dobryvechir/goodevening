@@ -3093,7 +3093,7 @@ comportement peut être modifié dans le dialogue ~Paramètres de l'éditeur~@Ed
  #F10, F4, Esc#            Quitte
  #Shift+F10#               Enregistre et quitte
  #Ctrl+F10#                Se positionne sur le fichier actuel
- #F11#                     Ouvre le menu #Outils#
+ #F11, Shift+F11#          Ouvre le menu #Outils#
  #Alt+F11#                 Affiche l'~historique d'affichage et d'édition~@HistoryViews@
  #Alt+BS, Ctrl+Z#          Annule
  #Ctrl+Shift+Z#            Rétablit

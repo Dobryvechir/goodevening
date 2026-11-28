@@ -3144,7 +3144,7 @@ behavior can be changed in the ~Editor settings~@EditorSettings@ dialog.
  #F10, F4, Esc#            Beenden
  #Umsch+F10#               Sichern und Beenden
  #Ctrl+F10#                Position to the current file
- #F11#                     Menü "#Tools#" (Werkzeuge) aufrufen
+ #F11, Shift+F11#          Menü "#Tools#" (Werkzeuge) aufrufen
  #Alt+F11#                 Display ~file view and edit history~@HistoryViews@
  #Alt+BS, Strg+Z#          Operation rückgängig machen
  #Ctrl+Shift+Z#            Redo

@@ -124,6 +124,7 @@ fn labels() -> KeyBarLabels {
         MsgId::MEditShiftF11,
         MsgId::MEditShiftF12,
     ]);
+    l.shift[10] = "Tools".into();
     l.alt = row([
         MsgId::MEditAltF1,
         MsgId::MEditAltF2,
@@ -1280,7 +1281,8 @@ impl Window for Editor {
             (KeyCode::F(8), Mods::ALT) => self.goto_dialog(ui),
             (KeyCode::F(8), Mods::CTRL) if !self.readonly => self.eol_menu(ui),
             (KeyCode::F(3), Mods::CTRL) => self.opts.line_numbers = !self.opts.line_numbers,
-            (KeyCode::F(11), Mods::NONE) => self.tools_menu(ui),
+            // Shift+F11 too: Windows Terminal takes F11 for full screen.
+            (KeyCode::F(11), Mods::NONE | Mods::SHIFT) => self.tools_menu(ui),
             (KeyCode::F(12), Mods::NONE) => return WinAction::ScreensList,
             (KeyCode::F(1), Mods::NONE) => return WinAction::Open(OpenRequest::Help("Editor".into())),
             (KeyCode::Tab, Mods::CTRL) => return WinAction::NextWindow,
@@ -1576,6 +1578,30 @@ mod tests {
         assert!(n > 1000 && n <= 50_000, "{n}");
         assert!(ui.term.next_event(std::time::Duration::ZERO).unwrap().is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct Mark;
+    impl EditorTool for Mark {
+        fn name(&self) -> String {
+            "Mark".into()
+        }
+        fn run(&self, ed: &mut Editor, _ui: &mut Ui) {
+            ed.insert_text("!");
+        }
+    }
+
+    #[test]
+    fn f11_and_shift_f11_open_tools() {
+        let p = std::env::temp_dir().join(format!("gm-ed-tools-{}.txt", std::process::id()));
+        std::fs::write(&p, "").unwrap();
+        let mut e = Editor::open(&p, EditorOptions::default(), Rc::new(vec![Box::new(Mark) as Box<dyn EditorTool>])).unwrap();
+        let mut ui = Ui::new(Term::headless(110, 32), Box::new(NoHistory));
+        let enter = KeyChord::plain(KeyCode::Enter);
+        run_keys(&mut e, &mut ui, &[KeyChord::plain(KeyCode::F(11)), enter]);
+        run_keys(&mut e, &mut ui, &[KeyChord::shift(KeyCode::F(11)), enter]);
+        assert_eq!(e.line_text(0), "!!");
+        assert_eq!(e.labels.shift[10], "Tools");
+        let _ = std::fs::remove_file(&p);
     }
 
     #[test]

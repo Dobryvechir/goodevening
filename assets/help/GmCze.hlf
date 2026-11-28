@@ -3101,7 +3101,7 @@ behavior can be changed in the ~Editor settings~@EditorSettings@ dialog.
  #F10, F4, Esc#            Konec
  #Shift+F10#               Ulož a konec
  #Ctrl+F10#                Zaznamenat pozici do aktuálního souboru
- #F11#                     Zobrazí menu "#Tools#" (nástroje)
+ #F11, Shift+F11#          Zobrazí menu "#Tools#" (nástroje)
  #Alt+F11#                 Display ~file view and edit history~@HistoryViews@
  #Alt+BackSpace, Ctrl+Z#   Vrátit změnu
  #Ctrl+Shift+Z#            Redo

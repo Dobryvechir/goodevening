@@ -3028,7 +3028,7 @@ endrast i dialogen ~Innstillingar for redigerar~@EditorSettings@.
  #F10, F4, Esc#            Avslutt
  #Shift+F10#               Lagre og avslutt
  #Ctrl+F10#                Gå til den gjeldande fila
- #F11#                     Opne menyen #Verktøy#
+ #F11, Shift+F11#          Opne menyen #Verktøy#
  #Alt+F11#                 Vis ~historikk for vising og redigering av filer~@HistoryViews@
  #Alt+BS, Ctrl+Z#          Angre
  #Ctrl+Shift+Z#            Gjer om

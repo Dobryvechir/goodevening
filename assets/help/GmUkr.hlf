@@ -3120,7 +3120,7 @@ behavior can be changed in the ~Editor settings~@EditorSettings@ dialog.
  #F10, F4, Esc#            Вихід
  #Shift+F10#               Збереження і вихід
  #Ctrl+F10#                Позиціонуватися на поточний файл без виходу
- #F11#                     Викликати меню "#Tools#" (інструменти)
+ #F11, Shift+F11#          Викликати меню "#Tools#" (інструменти)
  #Alt+F11#                 Display ~file view and edit history~@HistoryViews@
  #Alt+BS, Ctrl+Z#          Скасування дії
  #Ctrl+Shift+Z#            Redo
