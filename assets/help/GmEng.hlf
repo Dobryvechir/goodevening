@@ -738,6 +738,7 @@ newly created #d:\folder2\#.
  Execute, change folder, enter to an archive                  #Enter#
  Execute in the separate window                         #Shift+Enter#
  Execute in a new terminal window                    #Ctrl+Alt+Enter#
+ Execute as administrator in a new terminal    #Ctrl+Alt+Shift+Enter#
 
  Pressing #Shift+Enter# on a directory invokes the Windows Explorer and
 shows the selected directory. To show a root directory in the Explorer, you

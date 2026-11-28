@@ -746,6 +746,7 @@ newly created #d:\folder2\#.
  Vykonání, změna adresáře, vstup do archívu                   #Enter#
  Vykonání v odděleném okně                              #Shift+Enter#
  Spustit v novém okně terminálu                      #Ctrl+Alt+Enter#
+ Spustit jako správce v novém terminálu        #Ctrl+Alt+Shift+Enter#
 
  Stisknutí kombinace #Shift+Enter# na adresáři vyvolá Průzkumníka
 Windows a ukáže v něm vybraný adresář.

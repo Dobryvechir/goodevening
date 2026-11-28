@@ -735,6 +735,7 @@ newly created #d:\folder2\#.
  Spustenie, zmena adresára, vstup do archívu                  #Enter#
  Spustenie v osobitnom okne                             #Shift+Enter#
  Spustiť v novom okne terminálu                      #Ctrl+Alt+Enter#
+ Spustiť ako správca v novom termináli         #Ctrl+Alt+Shift+Enter#
 
  Pressing #Shift+Enter# on a directory invokes the Windows Explorer and
 shows the selected directory. To show a root directory in the Explorer, you

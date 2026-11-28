@@ -59,7 +59,8 @@ pub fn run(app: &mut App, c: Command) {
         History => crate::menus::command_history(app),
         Log => crate::exec::enter_logged(app, crate::exec::LogMode::Show),
         LogQuiet => crate::exec::enter_logged(app, crate::exec::LogMode::Quiet),
-        NewTerminal => crate::exec::enter_in_new_terminal(app),
+        NewTerminal => crate::exec::enter_in_new_terminal(app, false),
+        NewTerminalAdmin => crate::exec::enter_in_new_terminal(app, true),
         SwitchPanel => {
             let other_kind = app.passive().kind;
             if app.passive().visible && other_kind != PanelKind::Info && other_kind != PanelKind::QuickView {

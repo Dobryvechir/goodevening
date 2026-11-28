@@ -97,6 +97,8 @@ pub enum Command {
     LogQuiet,
     /// Ctrl+Alt+Enter: runs the program Enter would run, in a new terminal window.
     NewTerminal,
+    /// Ctrl+Alt+Shift+Enter: like NewTerminal, with administrator rights.
+    NewTerminalAdmin,
 }
 
 /// Names used in `keymap.toml`.
@@ -179,6 +181,7 @@ pub fn command_names() -> Vec<(String, Command)> {
         ("Log", Log),
         ("LogQuiet", LogQuiet),
         ("NewTerminal", NewTerminal),
+        ("NewTerminalAdmin", NewTerminalAdmin),
     ]
     .into_iter()
     .map(|(n, c)| (n.to_string(), c))
@@ -276,6 +279,7 @@ fn defaults() -> Vec<(&'static str, Command)> {
         ("F11", Log),
         ("Shift+F11", LogQuiet),
         ("Ctrl+Alt+Enter", NewTerminal),
+        ("Ctrl+Alt+Shift+Enter", NewTerminalAdmin),
     ];
     for m in SortMode::ALL {
         let k: &'static str = Box::leak(format!("Ctrl+F{}", m.fkey()).into_boxed_str());

@@ -21,12 +21,22 @@ pub fn open_in_new_terminal(args: &[OsString]) -> io::Result<()> {
 /// Runs the shell command line `line` in the folder `dir` in a new terminal
 /// window, which stays open with an interactive shell afterwards so the
 /// output can be read. Returns once the terminal has been started.
-pub fn run_in_new_terminal(line: &str, dir: &Path) -> io::Result<()> {
+///
+/// With `admin`, the line runs with administrator rights: on Windows after
+/// the UAC prompt (cancelling it is an error), elsewhere through `sudo` in
+/// the new terminal.
+pub fn run_in_new_terminal(line: &str, dir: &Path, admin: bool) -> io::Result<()> {
     #[cfg(windows)]
     {
         // `cmd /K` runs the line and keeps the console open; cmd.exe parses
         // its command line itself, so the line is passed as it is.
         let (shell, _) = crate::shell::default_shell();
+        if admin {
+            // An elevated cmd.exe starts in the system folder whatever folder
+            // it is given, so it changes to `dir` itself.
+            let params = format!("/K cd /d \"{}\" && {line}", dir.display());
+            return imp::run_elevated(&shell, &params, dir);
+        }
         let cmdline = format!("\"{shell}\" /K {line}");
         imp::create(std::ffi::OsStr::new(&shell), cmdline.encode_utf16().collect(), Some(dir))
     }
@@ -34,7 +44,8 @@ pub fn run_in_new_terminal(line: &str, dir: &Path) -> io::Result<()> {
     {
         let (shell, flag) = crate::shell::default_shell();
         let q = crate::shell::quote;
-        let script = format!("cd {} && {line}; exec {}", q(&dir.display().to_string()), q(&shell));
+        let run = if admin { format!("sudo -- {} {flag} {}", q(&shell), q(line)) } else { line.to_string() };
+        let script = format!("cd {} && {run}; exec {}", q(&dir.display().to_string()), q(&shell));
         imp::open(std::ffi::OsStr::new(&shell), &[flag.into(), script.into()])
     }
 }
@@ -95,6 +106,33 @@ mod imp {
             }
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);
+        }
+        Ok(())
+    }
+
+    /// Starts `exe` with the parameters `params` in `dir` with administrator
+    /// rights (the "runas" verb, which shows the UAC prompt), in a new console.
+    pub fn run_elevated(exe: &str, params: &str, dir: &Path) -> io::Result<()> {
+        use windows_sys::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
+        let wide = |s: &OsStr| -> Vec<u16> { s.encode_wide().chain(std::iter::once(0)).collect() };
+        let verb = wide(OsStr::new("runas"));
+        let file = wide(OsStr::new(exe));
+        let params = wide(OsStr::new(params));
+        let dir = wide(dir.as_os_str());
+        // SAFETY: zeroed SHELLEXECUTEINFOW is a valid "empty" value for this
+        // POD struct; all pointers reference live NUL-terminated buffers.
+        unsafe {
+            let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+            info.fMask = SEE_MASK_NOASYNC;
+            info.lpVerb = verb.as_ptr();
+            info.lpFile = file.as_ptr();
+            info.lpParameters = params.as_ptr();
+            info.lpDirectory = dir.as_ptr();
+            info.nShow = 1; // SW_SHOWNORMAL
+            if ShellExecuteExW(&mut info) == 0 {
+                return Err(io::Error::last_os_error());
+            }
         }
         Ok(())
     }

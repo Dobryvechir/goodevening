@@ -763,9 +763,17 @@ fn ctrl_alt_enter_does_nothing_without_a_program() {
     assert!(f.app.left.files.set_cursor_name("alpha.txt"));
     f.run(ctrl_alt_enter.clone(), vec![]);
     assert_eq!(f.app.left.files.base_dir(), left);
-    // An internal command on the command line is neither run nor cleared.
-    f.app.cmdline.set_text("cd sub");
-    f.run(ctrl_alt_enter, vec![]);
+    // An internal command on the command line is neither run nor cleared,
+    // with or without administrator rights (Ctrl+Alt+Shift+Enter).
+    let admin = key(KeyCode::Enter, Mods::CTRL | Mods::ALT | Mods::SHIFT);
+    for k in [ctrl_alt_enter, admin.clone()] {
+        f.app.cmdline.set_text("cd sub");
+        f.run(k, vec![]);
+        assert_eq!(f.app.left.files.base_dir(), left);
+        assert_eq!(f.app.cmdline.text(), "cd sub");
+    }
+    f.app.cmdline.set_text("");
+    assert!(f.app.left.files.set_cursor_name("sub"));
+    f.run(admin, vec![]);
     assert_eq!(f.app.left.files.base_dir(), left);
-    assert_eq!(f.app.cmdline.text(), "cd sub");
 }

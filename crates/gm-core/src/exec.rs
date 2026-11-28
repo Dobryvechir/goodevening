@@ -295,7 +295,11 @@ pub fn enter_logged(app: &mut App, mode: LogMode) {
 /// folder. Does nothing when Enter would not run a local program (a folder,
 /// an archive, an internal command, a remote panel) or no terminal can be
 /// started.
-pub fn enter_in_new_terminal(app: &mut App) {
+///
+/// Ctrl+Alt+Shift+Enter (`admin`): the same, with administrator rights
+/// (the UAC prompt on Windows, `sudo` elsewhere); cancelling the prompt
+/// changes nothing.
+pub fn enter_in_new_terminal(app: &mut App, admin: bool) {
     let typed = app.cmdline.text().trim().to_string();
     let line = if typed.is_empty() {
         match crate::commands::enter_command(app) {
@@ -309,7 +313,7 @@ pub fn enter_in_new_terminal(app: &mut App) {
         return;
     }
     let dir = app.work_dir();
-    if gm_platform::instance::run_in_new_terminal(&line, &dir).is_err() {
+    if gm_platform::instance::run_in_new_terminal(&line, &dir, admin).is_err() {
         return;
     }
     if !typed.is_empty() {

@@ -734,6 +734,7 @@ til #d:\folder2\folder1\#;
  Køyr, byt mappe, gå inn i eit arkiv                          #Enter#
  Køyr i eit eige vindauge                               #Shift+Enter#
  Køyr i eit nytt terminalvindauge                    #Ctrl+Alt+Enter#
+ Køyr som administrator i ein ny terminal      #Ctrl+Alt+Shift+Enter#
 
  Å trykkje #Shift+Enter# på ei mappe opnar Windows Utforskar og viser den valde mappa. For
 å vise ei rotmappe i Utforskaren trykkjer du #Shift+Enter# på ønskt stasjon i

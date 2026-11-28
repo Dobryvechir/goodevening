@@ -737,6 +737,7 @@ folderu #d:\folder2\#.
  Uruchom, zmień folder, wejdź do archiwum                     #Enter#
  Uruchom w osobnym oknie                                #Shift+Enter#
  Uruchom w nowym oknie terminala                     #Ctrl+Alt+Enter#
+ Uruchom jako administrator w nowym terminalu  #Ctrl+Alt+Shift+Enter#
 
  Wciskając #Shift+Enter# na folderze, wywołujemy Eksploratora Windows z wybranym
 folderem. Aby otworzyć w Eksploratorze główny folder dysku, należy wcisnąć
