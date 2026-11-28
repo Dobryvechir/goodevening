@@ -142,10 +142,81 @@ fn run_entry(app: &mut App, e: &MenuEntry, path: &Path) {
         run_menu(app, &sub, &e.label, path);
         return;
     }
-    for c in &e.commands {
+    let Some(commands) = fill_placeholders(app, &e.label, &e.commands) else { return };
+    for c in &commands {
         let Some(line) = expand(app, c) else { return };
         crate::exec::execute_line(app, &line);
     }
+}
+
+/// A `${{label}}` occurrence: byte range of the whole placeholder and its label.
+struct Placeholder {
+    start: usize,
+    end: usize,
+    label: String,
+}
+
+/// Finds every `${{label}}` in one command line (the `}}` must follow on the same line).
+fn find_placeholders(line: &str) -> Vec<Placeholder> {
+    let mut out = Vec::new();
+    let mut pos = 0;
+    while let Some(off) = line[pos..].find("${{") {
+        let start = pos + off;
+        let body = start + 3;
+        match line[body..].find("}}") {
+            Some(len) => {
+                let end = body + len + 2;
+                out.push(Placeholder { start, end, label: line[body..body + len].to_string() });
+                pos = end;
+            }
+            None => break,
+        }
+    }
+    out
+}
+
+/// Replaces the placeholders of `line` with `values` (in order). `!` in the
+/// values is doubled so metasymbol expansion leaves the user's text intact.
+fn substitute(line: &str, found: &[Placeholder], values: &mut impl Iterator<Item = String>) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut pos = 0;
+    for p in found {
+        out.push_str(&line[pos..p.start]);
+        out.push_str(&values.next().unwrap_or_default().replace('!', "!!"));
+        pos = p.end;
+    }
+    out.push_str(&line[pos..]);
+    out
+}
+
+/// If the commands contain `${{label}}` placeholders, asks for their values
+/// in one dialog and returns the commands with the values substituted.
+/// Returns `None` when the user cancels.
+fn fill_placeholders(app: &mut App, title: &str, commands: &[String]) -> Option<Vec<String>> {
+    let found: Vec<Vec<Placeholder>> = commands.iter().map(|c| find_placeholders(c)).collect();
+    if found.iter().all(Vec::is_empty) {
+        return Some(commands.to_vec());
+    }
+    let labels: Vec<&str> = found.iter().flatten().map(|p| p.label.trim()).collect();
+    let mut lines = labels.clone();
+    lines.push(title);
+    let width = DialogBuilder::fit_width(&lines, 60, app.ui.term.size().0.saturating_sub(4).max(60));
+    let mut b = DialogBuilder::new(title, width);
+    let edits: Vec<usize> = labels
+        .iter()
+        .map(|l| {
+            b.text(l.to_string());
+            b.edit("", Some("UserMenuVar"))
+        })
+        .collect();
+    b.separator();
+    let run = b.buttons(&["&Run", msg(MsgId::MCancel)], 0);
+    let mut d = b.build();
+    if d.run(&mut app.ui) != Some(run) {
+        return None;
+    }
+    let mut values = edits.iter().map(|&i| d.text(i));
+    Some(commands.iter().zip(&found).map(|(c, f)| substitute(c, f, &mut values)).collect())
 }
 
 /// F9 → Commands → Edit user menu.
@@ -303,5 +374,15 @@ mod tests {
         assert_eq!(sub[0].label, "Inner");
         assert_eq!(sub[0].commands, ["ls"]);
         assert_eq!(m[2].hotkey, "F5");
+    }
+
+    #[test]
+    fn placeholders() {
+        let line = r#"git commit -m"${{Commit message}}" ${{x}} ${{open"#;
+        let f = find_placeholders(line);
+        assert_eq!(f.iter().map(|p| p.label.as_str()).collect::<Vec<_>>(), ["Commit message", "x"]);
+        let mut v = ["fix: it!".to_string(), String::new()].into_iter();
+        assert_eq!(substitute(line, &f, &mut v), r#"git commit -m"fix: it!!"  ${{open"#);
+        assert!(find_placeholders("echo }} ${{ no end").is_empty());
     }
 }
