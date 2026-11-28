@@ -425,7 +425,7 @@ gm runs.
   (`!.!`, `!\`, `!?prompt?default!`, …), file associations, folder shortcuts,
   histories, screens list (F12, Ctrl+Tab), settings dialogs, colors,
   languages (all 13 of Far's translations plus Bulgarian, Danish, French,
-  Greek, Hebrew, Norwegian Bokmål, Norwegian Nynorsk and Swedish), help (F1,
+  Greek, Hebrew, Norwegian Bokmål, Norwegian Nynorsk, Romanian and Swedish), help (F1,
   from Far's help files, plus French, Greek, Norwegian Bokmål and Nynorsk
   translations).
 

@@ -173,7 +173,7 @@ mod tests {
         let mut sorted = names.clone();
         sorted.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
         assert_eq!(names, sorted);
-        for n in ["Norsk", "Norsk nynorsk", "Dansk", "Svenska", "Français", "Ελληνικά", "עברית", "Български"] {
+        for n in ["Norsk", "Norsk nynorsk", "Dansk", "Svenska", "Français", "Ελληνικά", "עברית", "Български", "Română"] {
             assert!(names.contains(&n), "{n}");
         }
     }
