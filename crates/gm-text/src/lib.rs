@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 
 /// Program version shown in the About window, `--version` and crash reports.
-pub const VERSION: &str = "1.0.0";
+pub const VERSION: &str = "1.0.1";
 
 pub mod codepage;
 pub mod eol;

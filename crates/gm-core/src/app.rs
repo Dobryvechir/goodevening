@@ -694,6 +694,10 @@ impl App {
                     }
                 }
                 ed.readonly = self.settings.editor.lock_readonly && ed.readonly;
+                // A new editor starts with the panel's Find File (Alt+F7) text.
+                if !self.find_params.hex && !self.find_params.text.text.is_empty() {
+                    ed.search.spec = self.find_params.text.clone();
+                }
                 if let Some(l) = line {
                     ed.set_cursor(l, 0);
                 } else if self.settings.editor.save_position

@@ -1187,7 +1187,7 @@ dependencies = [
 
 [[package]]
 name = "gm-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossterm",
  "gm-config",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "gm-config"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "directories",
  "rusqlite",
@@ -1223,7 +1223,7 @@ dependencies = [
 
 [[package]]
 name = "gm-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossbeam-channel",
  "gm-config",
@@ -1247,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "gm-editor"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-i18n",
  "gm-platform",
@@ -1261,7 +1261,7 @@ dependencies = [
 
 [[package]]
 name = "gm-fs"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-platform",
  "gm-vfs",
@@ -1270,7 +1270,7 @@ dependencies = [
 
 [[package]]
 name = "gm-help"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-i18n",
  "gm-term",
@@ -1280,11 +1280,11 @@ dependencies = [
 
 [[package]]
 name = "gm-i18n"
-version = "1.0.0"
+version = "1.0.1"
 
 [[package]]
 name = "gm-panels"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-config",
  "gm-i18n",
@@ -1299,7 +1299,7 @@ dependencies = [
 
 [[package]]
 name = "gm-platform"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "encoding_rs",
  "gm-text",
@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "gm-search"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossbeam-channel",
  "gm-i18n",
@@ -1325,7 +1325,7 @@ dependencies = [
 
 [[package]]
 name = "gm-term"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossterm",
  "gm-text",
@@ -1334,7 +1334,7 @@ dependencies = [
 
 [[package]]
 name = "gm-text"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -1346,7 +1346,7 @@ dependencies = [
 
 [[package]]
 name = "gm-ui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "arboard",
  "gm-i18n",
@@ -1356,7 +1356,7 @@ dependencies = [
 
 [[package]]
 name = "gm-vfs"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-platform",
  "gm-text",
@@ -1365,7 +1365,7 @@ dependencies = [
 
 [[package]]
 name = "gm-viewer"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-i18n",
  "gm-platform",
@@ -1450,7 +1450,7 @@ dependencies = [
 
 [[package]]
 name = "hlf-convert"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "regex",
 ]
@@ -1822,7 +1822,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "lng-convert"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "regex",
 ]
@@ -1950,7 +1950,7 @@ dependencies = [
 
 [[package]]
 name = "mod-archive"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "bzip2",
  "flate2",
@@ -1965,7 +1965,7 @@ dependencies = [
 
 [[package]]
 name = "mod-cmd-prefixes"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-fs",
@@ -1974,7 +1974,7 @@ dependencies = [
 
 [[package]]
 name = "mod-compare"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-platform",
@@ -1984,7 +1984,7 @@ dependencies = [
 
 [[package]]
 name = "mod-db-panel"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossterm",
  "data-encoding",
@@ -1999,7 +1999,7 @@ dependencies = [
 
 [[package]]
 name = "mod-editor-tools"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-editor",
@@ -2007,7 +2007,7 @@ dependencies = [
 
 [[package]]
 name = "mod-network-panel"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-platform",
@@ -2016,7 +2016,7 @@ dependencies = [
 
 [[package]]
 name = "mod-panel-tools"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-fs",
@@ -2026,7 +2026,7 @@ dependencies = [
 
 [[package]]
 name = "mod-process-panel"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-vfs",
@@ -2035,7 +2035,7 @@ dependencies = [
 
 [[package]]
 name = "mod-shell-menu"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-platform",
@@ -2043,7 +2043,7 @@ dependencies = [
 
 [[package]]
 name = "mod-ssh-panel"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crossterm",
  "data-encoding",
@@ -2060,7 +2060,7 @@ dependencies = [
 
 [[package]]
 name = "mod-temp-panel"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "gm-core",
  "gm-platform",
@@ -2390,7 +2390,7 @@ dependencies = [
 
 [[package]]
 name = "palette-convert"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "regex",
 ]
