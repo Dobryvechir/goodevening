@@ -59,6 +59,7 @@ pub fn run(app: &mut App, c: Command) {
         History => crate::menus::command_history(app),
         Log => crate::exec::enter_logged(app, crate::exec::LogMode::Show),
         LogQuiet => crate::exec::enter_logged(app, crate::exec::LogMode::Quiet),
+        NewTerminal => crate::exec::enter_in_new_terminal(app),
         SwitchPanel => {
             let other_kind = app.passive().kind;
             if app.passive().visible && other_kind != PanelKind::Info && other_kind != PanelKind::QuickView {
@@ -388,6 +389,33 @@ pub fn enter(app: &mut App, in_place: bool) {
     }
 }
 
+/// The program command line Enter would run for the file under the cursor
+/// (its associated command, or the executable itself), without running it.
+/// None when Enter would do something else: change the folder, open an
+/// archive or an encoded file, open the file with the system, or act inside
+/// a non-local panel.
+pub fn enter_command(app: &mut App) -> Option<String> {
+    let files = &app.active().files;
+    if !files.is_local() {
+        return None;
+    }
+    let e = files.current().cloned().filter(|e| !e.is_dir)?;
+    let path = files.current_path()?;
+    if crate::encoded::config_for(&app.settings.encoded_archives, &e.name).is_some() || panel_provider(app, &path).is_some() {
+        return None;
+    }
+    if let Some(cmd) = find_association(app, &e.name).map(|a| a.exec.clone())
+        && !cmd.is_empty()
+    {
+        return crate::usermenu::expand(app, &cmd);
+    }
+    if e.executable {
+        let q = gm_platform::shell::quote(&e.name);
+        return Some(if cfg!(windows) { q } else { format!("./{q}") });
+    }
+    None
+}
+
 /// Enter on the encoded file `encoded_name`, after decoding it into `decoded`.
 /// The archive panel remembers `encoded_name`, so leaving it puts the cursor
 /// back on the encoded file.
@@ -412,16 +440,21 @@ pub fn open_as_panel(app: &mut App, path: &Path) -> bool {
 
 /// `open_as_panel`, with `name` as the panel's name for the file.
 fn open_as_panel_named(app: &mut App, path: &Path, name: String) -> bool {
+    match panel_provider(app, path) {
+        Some(p) => {
+            app.active().files.push_provider(p, name);
+            true
+        }
+        None => false,
+    }
+}
+
+/// The panel a module would open `path` as (an archive), if any.
+fn panel_provider(app: &App, path: &Path) -> Option<Box<dyn gm_vfs::VfsProvider>> {
     let mut head = vec![0u8; 512];
     let n = std::fs::File::open(path).and_then(|mut f| std::io::Read::read(&mut f, &mut head)).unwrap_or(0);
     head.truncate(n);
-    for m in &app.modules {
-        if let Some(p) = m.open_file(path, &head) {
-            app.active().files.push_provider(p, name);
-            return true;
-        }
-    }
-    false
+    app.modules.iter().find_map(|m| m.open_file(path, &head))
 }
 
 fn view_or_edit(app: &mut App, edit: bool, alt: bool) {

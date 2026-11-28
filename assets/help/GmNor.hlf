@@ -750,7 +750,7 @@ nytt navn / flyttes til den nye stien.
 
  Kjør, bytt mappe, gå inn i et arkiv                          #Enter#
  Kjør i et eget vindu                                   #Shift+Enter#
- Kjør som administrator                              #Ctrl+Alt+Enter#
+ Kjør i et nytt terminalvindu                        #Ctrl+Alt+Enter#
 
  #Shift+Enter# på en mappe åpner Windows Utforsker og viser den valgte
 mappen. For å vise en rotmappe i Utforsker trykker du #Shift+Enter# på

@@ -290,6 +290,72 @@ pub fn enter_logged(app: &mut App, mode: LogMode) {
     app.log_mode = None;
 }
 
+/// Ctrl+Alt+Enter: runs the program Enter would run (the command line, or
+/// the file under the cursor) in a new terminal window, in the panel's
+/// folder. Does nothing when Enter would not run a local program (a folder,
+/// an archive, an internal command, a remote panel) or no terminal can be
+/// started.
+pub fn enter_in_new_terminal(app: &mut App) {
+    let typed = app.cmdline.text().trim().to_string();
+    let line = if typed.is_empty() {
+        match crate::commands::enter_command(app) {
+            Some(l) => l.trim().to_string(),
+            None => return,
+        }
+    } else {
+        typed.clone()
+    };
+    if line.is_empty() || !runs_external(app, &line) {
+        return;
+    }
+    let dir = app.work_dir();
+    if gm_platform::instance::run_in_new_terminal(&line, &dir).is_err() {
+        return;
+    }
+    if !typed.is_empty() {
+        if app.settings.system.save_history {
+            app.db.add_history("cmd", &typed, "");
+        }
+        app.cmdline.set_text("");
+        app.cmd_hist_pos = None;
+    }
+}
+
+/// Whether `execute_line` would run `line` as a local program through the
+/// shell (not as an internal command, a module prefix or in a non-local panel).
+fn runs_external(app: &App, line: &str) -> bool {
+    let lower = line.to_lowercase();
+    if lower == "gm:config" || lower == "gm:about" {
+        return false;
+    }
+    if let Some((prefix, _)) = line.split_once(':')
+        && prefix.len() > 1
+        && prefix.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        let p = prefix.to_lowercase();
+        if app.modules.iter().any(|m| m.prefixes().iter().any(|x| *x == p)) {
+            return false;
+        }
+    }
+    let files = if app.active_left { &app.left.files } else { &app.right.files };
+    if !files.is_local() || files.provider().can_execute() {
+        return false;
+    }
+    let (word, rest) = gm_platform::shell::split_program(line);
+    let w = word.to_lowercase();
+    if w == "cd" || w == "chdir" || w.starts_with("cd..") || w.starts_with("cd\\") || w.starts_with("cd/") {
+        return false;
+    }
+    if cfg!(windows) && line.len() == 2 && line.ends_with(':') && line.as_bytes()[0].is_ascii_alphabetic() {
+        return false;
+    }
+    match w.as_str() {
+        "pushd" | "popd" => false,
+        "exit" | "cls" | "clear" => !rest.is_empty(),
+        _ => true,
+    }
+}
+
 /// A new log file in the temporary folder.
 fn log_file_path() -> PathBuf {
     let stamp = jiff::Zoned::now().strftime("%Y%m%d-%H%M%S").to_string();

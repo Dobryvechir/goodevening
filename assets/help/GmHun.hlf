@@ -757,7 +757,7 @@ az újonnan létrehozott #d:\mappa2\# mappába (mappára).
 
  Végrehajtás, belépés mappába vagy tömörített fájlba          #Enter#
  Végrehajtás külön ablakban                             #Shift+Enter#
- Execute as administrator                            #Ctrl+Alt+Enter#
+ Végrehajtás új terminálablakban                     #Ctrl+Alt+Enter#
 
  A #Shift+Enter# mappán lenyomva meghívja a Windows Intézőt és
 megjeleníti a kijelölt mappa tartalmát. Ha egy meghajtó gyökerét

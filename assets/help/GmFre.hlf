@@ -742,7 +742,7 @@ dossier #d:\folder2\# nouvellement créé.
 
  Exécuter, changer de dossier, entrer dans une archive        #Enter#
  Exécuter dans une fenêtre séparée                      #Shift+Enter#
- Exécuter en tant qu'administrateur                  #Ctrl+Alt+Enter#
+ Exécuter dans une nouvelle fenêtre de terminal      #Ctrl+Alt+Enter#
 
  Appuyer sur #Shift+Enter# sur un dossier ouvre l'Explorateur Windows et affiche le dossier
 sélectionné. Pour afficher un dossier racine dans l'Explorateur, appuyez sur

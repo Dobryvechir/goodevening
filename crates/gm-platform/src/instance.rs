@@ -1,5 +1,6 @@
 //! Starting another, independent gm in a new terminal window
-//! (F9 → Commands → Multiple terminals).
+//! (F9 → Commands → Multiple terminals), and running a command line in a
+//! new terminal window (Ctrl+Alt+Enter).
 //!
 //! Best effort, like `window`: a new console on Windows, a new Windows
 //! console from WSL, Terminal or iTerm2 on macOS, and the first terminal
@@ -7,6 +8,7 @@
 
 use std::ffi::OsString;
 use std::io;
+use std::path::Path;
 
 /// Starts the running gm executable again, with `args`, in a new terminal
 /// window. Returns once the new process (or the terminal hosting it) has
@@ -16,15 +18,35 @@ pub fn open_in_new_terminal(args: &[OsString]) -> io::Result<()> {
     imp::open(exe.as_os_str(), args)
 }
 
+/// Runs the shell command line `line` in the folder `dir` in a new terminal
+/// window, which stays open with an interactive shell afterwards so the
+/// output can be read. Returns once the terminal has been started.
+pub fn run_in_new_terminal(line: &str, dir: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        // `cmd /K` runs the line and keeps the console open; cmd.exe parses
+        // its command line itself, so the line is passed as it is.
+        let (shell, _) = crate::shell::default_shell();
+        let cmdline = format!("\"{shell}\" /K {line}");
+        imp::create(std::ffi::OsStr::new(&shell), cmdline.encode_utf16().collect(), Some(dir))
+    }
+    #[cfg(unix)]
+    {
+        let (shell, flag) = crate::shell::default_shell();
+        let q = crate::shell::quote;
+        let script = format!("cd {} && {line}; exec {}", q(&dir.display().to_string()), q(&shell));
+        imp::open(std::ffi::OsStr::new(&shell), &[flag.into(), script.into()])
+    }
+}
+
 #[cfg(windows)]
 mod imp {
     use std::ffi::{OsStr, OsString};
     use std::io;
     use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
     use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{
-        CREATE_NEW_CONSOLE, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW,
-    };
+    use windows_sys::Win32::System::Threading::{CREATE_NEW_CONSOLE, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW};
 
     /// `CreateProcessW` with `CREATE_NEW_CONSOLE` and no inherited handles,
     /// so the new gm gets its own console window (or a new Windows Terminal
@@ -38,8 +60,15 @@ mod imp {
             line.push(' ' as u16);
             quote(a, &mut line);
         }
+        create(exe, line, None)
+    }
+
+    /// Starts `exe` with the raw command line `line` (in `dir`, if given)
+    /// in a new console, as `open` does.
+    pub fn create(exe: &OsStr, mut line: Vec<u16>, dir: Option<&Path>) -> io::Result<()> {
         line.push(0);
         let app: Vec<u16> = exe.encode_wide().chain(std::iter::once(0)).collect();
+        let cwd: Option<Vec<u16>> = dir.map(|d| d.as_os_str().encode_wide().chain(std::iter::once(0)).collect());
         // SAFETY: all pointers refer to live, NUL-terminated buffers or
         // zero-initialized structures of the right size; the returned
         // handles are closed right away.
@@ -47,15 +76,17 @@ mod imp {
             let mut si: STARTUPINFOW = std::mem::zeroed();
             si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
             let mut pi: PROCESS_INFORMATION = std::mem::zeroed();
+            // A bare program name (no ComSpec) is searched for by Windows.
+            let app_name = if Path::new(exe).is_absolute() { app.as_ptr() } else { std::ptr::null() };
             let ok = CreateProcessW(
-                app.as_ptr(),
+                app_name,
                 line.as_mut_ptr(),
                 std::ptr::null(),
                 std::ptr::null(),
                 0,
                 CREATE_NEW_CONSOLE | CREATE_UNICODE_ENVIRONMENT,
                 std::ptr::null(),
-                std::ptr::null(),
+                cwd.as_ref().map_or(std::ptr::null(), |c| c.as_ptr()),
                 &si,
                 &mut pi,
             );

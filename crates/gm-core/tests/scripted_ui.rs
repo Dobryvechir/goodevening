@@ -747,3 +747,25 @@ fn encoded_zip_enter_and_add_file_encodes_back() {
     f.app.handle_event(plain(KeyCode::Enter));
     assert!(f.app.left.files.entries.iter().any(|e| e.name == "gamma.txt"));
 }
+
+#[test]
+fn ctrl_alt_enter_does_nothing_without_a_program() {
+    let mut f = fixture("ctrlaltenter", vec![]);
+    let left = f.root.join("left");
+    let ctrl_alt_enter = key(KeyCode::Enter, Mods::CTRL | Mods::ALT);
+    // A folder under the cursor: Enter would change into it; Ctrl+Alt+Enter
+    // runs nothing and stays.
+    assert!(f.app.left.files.set_cursor_name("sub"));
+    f.run(ctrl_alt_enter.clone(), vec![]);
+    assert_eq!(f.app.left.files.base_dir(), left);
+    // A non-executable file without an association: Enter would open it
+    // with the system; Ctrl+Alt+Enter does nothing.
+    assert!(f.app.left.files.set_cursor_name("alpha.txt"));
+    f.run(ctrl_alt_enter.clone(), vec![]);
+    assert_eq!(f.app.left.files.base_dir(), left);
+    // An internal command on the command line is neither run nor cleared.
+    f.app.cmdline.set_text("cd sub");
+    f.run(ctrl_alt_enter, vec![]);
+    assert_eq!(f.app.left.files.base_dir(), left);
+    assert_eq!(f.app.cmdline.text(), "cd sub");
+}
