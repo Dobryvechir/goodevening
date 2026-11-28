@@ -187,7 +187,7 @@ pub fn run(app: &mut App, c: Command) {
         LeftNarrower => app.settings.panels.left_width_percent = app.settings.panels.left_width_percent.saturating_sub(2).max(10),
         LeftWider => app.settings.panels.left_width_percent = (app.settings.panels.left_width_percent + 2).min(90),
         OpenWithSystem => {
-            if let Some(p) = app.active().files.current_path()
+            if let Some(p) = open_with_system_target(&app.active().files)
                 && let Err(e) = crate::exec::open_with_system(app, &p)
             {
                 gm_ui::message::error(&mut app.ui, msg(MsgId::MError), &e.to_string());
@@ -199,6 +199,15 @@ pub fn run(app: &mut App, c: Command) {
         SaveSetup => app.save_setup(),
         ApplyCommand => crate::usermenu::apply_command(app),
     }
+}
+
+/// What Shift+Enter opens with the system: the item under the cursor, or for
+/// "..", the current folder (the real folder holding the archive when inside one).
+fn open_with_system_target(files: &gm_panels::filepanel::FilePanel) -> Option<std::path::PathBuf> {
+    if !files.current()?.is_dotdot() {
+        return files.current_path();
+    }
+    Some(files.local_dir().unwrap_or_else(|| files.base_dir()))
 }
 
 fn toggle_visible(app: &mut App, left: bool) {
