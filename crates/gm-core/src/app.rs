@@ -620,6 +620,7 @@ impl App {
                 _ => Eol::native(),
             },
             word_div: self.settings.system.word_div.clone(),
+            macro_dir: Some(gm_config::profile_dir().to_path_buf()),
         }
     }
 

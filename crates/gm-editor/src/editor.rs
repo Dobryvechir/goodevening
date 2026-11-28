@@ -3,7 +3,8 @@
 use crate::buffer::TextBuffer;
 use crate::colors::{MAX_CHARS, SyntaxColors};
 use gm_i18n::{MsgId, msg};
-use gm_term::{Buffer, Event, KeyCode, Modifier, Mods, MouseButton, MouseEventKind, PaletteId, Rect, Style, style};
+use gm_term::macros;
+use gm_term::{Buffer, Event, KeyChord, KeyCode, Modifier, Mods, MouseButton, MouseEventKind, PaletteId, Rect, Style, style};
 use gm_viewer::syntax::{self, lang_for};
 use gm_text::width::char_width;
 use gm_text::{Codepage, Eol};
@@ -36,6 +37,9 @@ pub struct EditorOptions {
     pub default_cp: Codepage,
     pub new_file_eol: Eol,
     pub word_div: String,
+    /// Folder of the keyboard macro files (`macros1.txt`…`macros0.txt`);
+    /// `None` turns macros off.
+    pub macro_dir: Option<PathBuf>,
 }
 
 impl Default for EditorOptions {
@@ -53,6 +57,7 @@ impl Default for EditorOptions {
             default_cp: Codepage::Utf8,
             new_file_eol: Eol::native(),
             word_div: "~!%^&*()+|{}:\"<>?`-=\\[];',./".into(),
+            macro_dir: None,
         }
     }
 }
@@ -83,6 +88,8 @@ pub struct Editor {
     pub readonly: bool,
     /// Syntax colors while the "Colors" mode (F5) is on.
     colors: Option<SyntaxColors>,
+    /// The keyboard macro being recorded (shown in the status line).
+    recording: Option<u8>,
 }
 
 fn labels() -> KeyBarLabels {
@@ -176,6 +183,7 @@ impl Editor {
             gutter: 0,
             readonly,
             colors: None,
+            recording: None,
         })
     }
 
@@ -687,6 +695,43 @@ impl Editor {
         }
     }
 
+    // ----- keyboard macros -----
+
+    /// Ctrl+Alt+0…9 starts recording macro 0…9 (dropping a recording in
+    /// progress); Alt+0…9 ends recording that macro and saves it to
+    /// `macros{N}.txt`, or else plays the macro. Returns false for other
+    /// keys and when there is no macro N to play (Alt+0…9 then goes to the
+    /// bookmark).
+    fn macro_key(&mut self, ui: &mut Ui, k: KeyChord) -> bool {
+        let Some(dir) = self.opts.macro_dir.clone() else { return false };
+        let KeyCode::Char(d @ '0'..='9') = k.code else { return false };
+        let slot = d as u8 - b'0';
+        if k.mods == Mods::CTRL_ALT {
+            ui.term.start_recording(slot);
+        } else if k.mods != Mods::ALT {
+            return false;
+        } else if ui.term.recording() == Some(slot) {
+            if let Some((slot, keys)) = ui.term.stop_recording(k)
+                && let Err(e) = macros::save(&dir, slot, &keys)
+            {
+                let m = format!("Cannot save the macro\n{}\n{e}", macros::path(&dir, slot).display());
+                gm_ui::message::error(ui, msg(MsgId::MError), &m);
+            }
+        } else {
+            match macros::load(&dir, slot) {
+                Some(keys) if !keys.is_empty() => {
+                    if !ui.term.play(&keys) {
+                        let m = format!("Macro {slot} was stopped: too many keys were played\n(does a macro play itself?)");
+                        gm_ui::message::error(ui, msg(MsgId::MError), &m);
+                    }
+                }
+                _ => return false,
+            }
+        }
+        self.recording = ui.term.recording();
+        true
+    }
+
     // ----- file commands -----
 
     /// Saves; returns false on error (already reported).
@@ -978,11 +1023,15 @@ impl Window for Editor {
         let ch = self.buf.line_text(self.line).chars().nth(self.col).map(|c| c as u32).unwrap_or(0);
         self.update_colors(false);
         // As in the viewer's status line.
-        let mode = match &self.colors {
-            Some(c) if c.problems > 0 => format!("Colors !{}  ", c.problems),
-            Some(_) => "Colors  ".to_string(),
+        let mut mode = match self.recording {
+            Some(n) => format!("Rec {n}  "),
             None => String::new(),
         };
+        match &self.colors {
+            Some(c) if c.problems > 0 => mode += &format!("Colors !{}  ", c.problems),
+            Some(_) => mode += "Colors  ",
+            None => {}
+        }
         let info = format!(
             "{mode}{}{} {} {} {}/{} {} {} {} {}",
             if self.buf.modified() { '*' } else { ' ' },
@@ -1021,6 +1070,7 @@ impl Window for Editor {
     }
 
     fn handle(&mut self, ev: &Event, ui: &mut Ui) -> WinAction {
+        self.recording = ui.term.recording();
         let k = match ev {
             Event::Key(k) => *k,
             Event::Paste(s) => {
@@ -1148,6 +1198,9 @@ impl Window for Editor {
                 self.want_vis =
                     if matches!(k.code, KeyCode::Up | KeyCode::Down | KeyCode::PageUp | KeyCode::PageDown) { self.want_vis } else { None };
             }
+            return WinAction::Redraw;
+        }
+        if self.macro_key(ui, k) {
             return WinAction::Redraw;
         }
         match (k.code, k.mods) {
@@ -1334,6 +1387,10 @@ impl Window for Editor {
     }
 
     fn tick(&mut self, ui: &mut Ui) -> bool {
+        if self.recording != ui.term.recording() {
+            self.recording = ui.term.recording();
+            return true;
+        }
         // Idle: finish recoloring a big text.
         if self.update_colors(true) {
             return true;
@@ -1383,7 +1440,7 @@ fn confirm_large_paste(ui: &mut Ui, text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gm_term::{KeyChord, Term};
+    use gm_term::Term;
     use gm_ui::NoHistory;
 
     /// Pastes `len` bytes into an empty editor; `answer` is queued for a dialog.
@@ -1452,6 +1509,73 @@ mod tests {
         assert_eq!(e.cursor(), (1, 7));
         let _ = KeyChord::plain(KeyCode::Null);
         let _ = std::fs::remove_file(&e.path);
+    }
+
+    /// Feeds `keys` to the editor as the main loop does: every event,
+    /// including macro playback, goes through `Term::next_event`.
+    fn run_keys(e: &mut Editor, ui: &mut Ui, keys: &[KeyChord]) {
+        for k in keys {
+            ui.term.push_event(Event::Key(*k));
+        }
+        while let Ok(Some(ev)) = ui.term.next_event(std::time::Duration::ZERO) {
+            e.handle(&ev, ui);
+        }
+    }
+
+    #[test]
+    fn macro_record_and_play() {
+        let dir = std::env::temp_dir().join(format!("gm-ed-macros-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let p = dir.join("text.txt");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&p, "x Word y\nWord z\nWord\n").unwrap();
+        let opts = EditorOptions { macro_dir: Some(dir.clone()), ..EditorOptions::default() };
+        let mut e = Editor::open(&p, opts, Rc::new(Vec::new())).unwrap();
+        let mut ui = Ui::new(Term::headless(110, 32), Box::new(NoHistory));
+        let ch = |c| KeyChord::plain(KeyCode::Char(c));
+        let ctrl_alt = |c| KeyChord::new(KeyCode::Char(c), Mods::CTRL_ALT);
+        let alt = |c| KeyChord::alt(KeyCode::Char(c));
+        // Ctrl+Alt+2 is dropped by Ctrl+Alt+1; the search dialog's keys are recorded.
+        let mut keys = vec![ctrl_alt('2'), ch('q'), ctrl_alt('1'), KeyChord::plain(KeyCode::F(7))];
+        keys.extend("Word".chars().map(ch));
+        keys.extend([KeyChord::plain(KeyCode::Enter), KeyChord::plain(KeyCode::Delete), ch('O'), ch('n'), ch(' ')]);
+        run_keys(&mut e, &mut ui, &keys);
+        assert_eq!(ui.term.recording(), Some(1));
+        assert_eq!(e.recording, Some(1));
+        run_keys(&mut e, &mut ui, &[alt('1')]);
+        assert_eq!(ui.term.recording(), None);
+        let text = std::fs::read_to_string(dir.join("macros1.txt")).unwrap();
+        assert_eq!(text, "F7\nW\no\nr\nd\nENTER\nDEL\nO\nn\nSPACE\n");
+        assert!(!dir.join("macros2.txt").exists());
+        assert_eq!(e.line_text(0), "qx On  y");
+        // Alt+1 plays it: the next "Word" is found and replaced.
+        run_keys(&mut e, &mut ui, &[alt('1')]);
+        assert_eq!(e.line_text(1), "On  z");
+        // A hand-edited macro file.
+        std::fs::write(dir.join("macros3.txt"), "home\nshift+end\nctrl+x\n").unwrap();
+        // Alt+4 has no macro: it goes to bookmark 4.
+        e.set_cursor(2, 2);
+        run_keys(&mut e, &mut ui, &[KeyChord::new(KeyCode::Char('4'), Mods::CTRL_SHIFT)]);
+        e.set_cursor(0, 0);
+        run_keys(&mut e, &mut ui, &[alt('4')]);
+        assert_eq!(e.cursor(), (2, 2));
+        run_keys(&mut e, &mut ui, &[alt('3')]);
+        assert_eq!(e.line_text(2), "");
+        // A macro playing itself is stopped.
+        std::fs::write(dir.join("macros5.txt"), "a\nAlt+5\n").unwrap();
+        ui.term.push_event(Event::Key(alt('5')));
+        for _ in 0..1_000_000 {
+            match ui.term.next_event(std::time::Duration::ZERO) {
+                Ok(Some(ev)) => {
+                    e.handle(&ev, &mut ui);
+                }
+                _ => break,
+            }
+        }
+        let n = e.line_text(2).len();
+        assert!(n > 1000 && n <= 50_000, "{n}");
+        assert!(ui.term.next_event(std::time::Duration::ZERO).unwrap().is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

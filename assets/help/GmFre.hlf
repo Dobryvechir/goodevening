@@ -3104,6 +3104,10 @@ comportement peut être modifié dans le dialogue ~Paramètres de l'éditeur~@Ed
  #RightCtrl+0…9#           Place un signet 0…9 à la position actuelle
  #Ctrl+Shift+0…9#          Place un signet 0…9 à la position actuelle
  #LeftCtrl+0…9#            Va au signet 0…9
+ #Ctrl+Alt+0…9#            Démarre l'enregistrement de la macro 0…9
+ #Alt+0…9#                 Termine l'enregistrement de la macro 0…9, sinon la joue
+                           (sans macro 0…9 : va au signet 0…9)
+                           Les macros sont enregistrées dans macros0…9.txt du dossier de profil
  #Shift+Enter#             Insère le nom du fichier actuel du panneau actif à la position du curseur.
  #Ctrl+Shift+Enter#        Insère le nom du fichier actuel du panneau passif à la position du curseur.
  #Ctrl+F#                  Insère le nom complet du fichier édité à la position du curseur.

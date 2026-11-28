@@ -3112,6 +3112,10 @@ behavior can be changed in the ~Editor settings~@EditorSettings@ dialog.
  #PravýCtrl+0…9#           Nastaví záložku 0…9 na aktuální pozici
  #Ctrl+Shift+0…9#          Nastaví záložku 0…9 na aktuální pozici
  #LevýCtrl+0…9#            Jít na záložku 0…9
+ #Ctrl+Alt+0…9#            Spustí nahrávání makra 0…9
+ #Alt+0…9#                 Ukončí nahrávání makra 0…9, jinak je přehraje
+                           (bez makra 0…9: jít na záložku 0…9)
+                           Makra se ukládají do macros0…9.txt ve složce profilu
  #Shift+Enter#             Vložit název aktuálního souboru v aktivním okně na pozici kurzoru.
  #Ctrl+Shift+Enter#        Vložit název aktuálního souboru v pasivním okně na pozici kurzoru.
  #Ctrl+F#                  Vložit celý název (i s cestou) editovaného souboru na pozici kurzoru

@@ -3093,6 +3093,10 @@ kodowa ANSI, ale można zmienić to ustawienie w oknie ~Ustawień edytora~@Edito
  #PrawyCtrl+0…9#           Ustaw zakładkę 0…9 na bieżącej pozycji
  #Ctrl+Shift+0…9#          Ustaw zakładkę 0…9 na bieżącej pozycji
  #LewyCtrl+0…9#            Przechodzi do zakładki 0…9
+ #Ctrl+Alt+0…9#            Rozpoczyna nagrywanie makra 0…9
+ #Alt+0…9#                 Kończy nagrywanie makra 0…9, w przeciwnym razie je odtwarza
+                           (bez makra 0…9: przechodzi do zakładki 0…9)
+                           Makra są zapisywane w plikach macros0…9.txt w folderze profilu
  #Shift+Enter#             W miejscu kursora wstawia nazwę bieżącego pliku z aktywnego panelu
  #Ctrl+Shift+Enter#        W miejscu kursora wstawia nazwę bieżącego pliku z pasywnego panelu
  #Ctrl+F#                  W miejscu kursora wstawia pełną nazwę (ze ścieżką) edytowanego pliku

@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod keys;
+pub mod macros;
 pub mod palette;
 mod palette_gen;
 pub mod term;

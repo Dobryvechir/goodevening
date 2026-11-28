@@ -3164,6 +3164,10 @@ kódlapját kapja, de ez az opció a ~szerkesztő beállítások~@EditorSettings
  #JobbCtrl+0…9#            0-tól 9-ig könyvjelzőt tesz az aktuális kurzorpozícióba
  #Ctrl+Shift+0…9#          0-tól 9-ig könyvjelzőt tesz az aktuális kurzorpozícióba
  #BalCtrl+0…9#             A 0…9-es könyvjelzőre ugrik
+ #Ctrl+Alt+0…9#            A 0…9-es makró rögzítésének indítása
+ #Alt+0…9#                 A 0…9-es makró rögzítésének befejezése, egyébként lejátssza
+                           (makró nélkül a 0…9-es könyvjelzőre ugrik)
+                           A makrók a profilmappa macros0…9.txt fájljaiba kerülnek
  #Shift+Enter#             Beszúrja az aktív panelről az aktuális fájlnevet a kurzorpozícióba
  #Ctrl+Shift+Enter#        Beszúrja a passzív panelről az aktuális fájlnevet a kurzorpozícióba
  #Ctrl+F#                  Beszúrja a most szerkesztett fájl elérési útját és nevét a kurzorpozícióba

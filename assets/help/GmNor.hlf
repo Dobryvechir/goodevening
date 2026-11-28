@@ -3097,6 +3097,10 @@ kan endres i dialogen ~Redigeringsinnstillinger~@EditorSettings@.
  #RightCtrl+0…9#             Sett bokmerke 0…9 på gjeldende posisjon
  #Ctrl+Shift+0…9#            Sett bokmerke 0…9 på gjeldende posisjon
  #LeftCtrl+0…9#              Gå til bokmerke 0…9
+ #Ctrl+Alt+0…9#              Start opptak av makro 0…9
+ #Alt+0…9#                   Avslutt opptak av makro 0…9, ellers spill den av
+                             (uten makro 0…9: gå til bokmerke 0…9)
+                             Makroer lagres i macros0…9.txt i profilmappen
  #Shift+Enter#               Sett inn navnet på gjeldende fil i det aktive panelet ved markøren.
  #Ctrl+Shift+Enter#          Sett inn navnet på gjeldende fil i det passive panelet ved markøren.
  #Ctrl+F#                    Sett inn det fullstendige navnet på filen som redigeres, ved markøren.

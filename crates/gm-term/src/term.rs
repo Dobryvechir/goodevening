@@ -40,7 +40,19 @@ pub struct Term {
     cursor: Option<(u16, u16)>,
     /// Hardware cursor shape: true = block (insert off), false = underline.
     pub block_cursor: bool,
+    /// The keyboard macro being recorded: its slot and the keys so far.
+    recording: Option<(u8, Vec<KeyChord>)>,
+    /// Keys of macros being played, returned before any real input.
+    playback: VecDeque<KeyChord>,
+    /// Keys queued for playback since real input was last read (stops
+    /// macros that call themselves).
+    played: usize,
 }
+
+/// A recording stops growing at this many keys.
+const MAX_RECORDED_KEYS: usize = 100_000;
+/// At most this many macro keys are played without real input in between.
+const MAX_PLAYED_KEYS: usize = 100_000;
 
 /// Restores the terminal; safe to call more than once.
 pub fn restore_terminal() {
@@ -93,6 +105,9 @@ impl Term {
             pending: None,
             cursor: None,
             block_cursor: false,
+            recording: None,
+            playback: VecDeque::new(),
+            played: 0,
         })
     }
 
@@ -110,6 +125,9 @@ impl Term {
             pending: None,
             cursor: None,
             block_cursor: false,
+            recording: None,
+            playback: VecDeque::new(),
+            played: 0,
         }
     }
 
@@ -203,19 +221,77 @@ impl Term {
         }
     }
 
+    // ----- keyboard macros -----
+
+    /// Starts recording macro `slot`; a recording in progress is dropped.
+    /// Every key read from now on (in dialogs too) is recorded; keys of
+    /// macros being played are not.
+    pub fn start_recording(&mut self, slot: u8) {
+        self.recording = Some((slot, Vec::new()));
+    }
+
+    /// The slot of the macro being recorded.
+    pub fn recording(&self) -> Option<u8> {
+        self.recording.as_ref().map(|r| r.0)
+    }
+
+    /// Ends the recording and returns its keys, without the last one when it
+    /// is `stop` (the key that ended the recording was already recorded).
+    pub fn stop_recording(&mut self, stop: KeyChord) -> Option<(u8, Vec<KeyChord>)> {
+        let (slot, mut keys) = self.recording.take()?;
+        if keys.last() == Some(&stop) {
+            keys.pop();
+        }
+        Some((slot, keys))
+    }
+
+    /// Plays `keys`: `next_event` returns them before any real input, ahead
+    /// of the rest of a macro being played (so macros can call macros).
+    /// Returns false (and plays nothing) when too many macro keys were
+    /// played without real input in between, e.g. a macro calling itself.
+    pub fn play(&mut self, keys: &[KeyChord]) -> bool {
+        if self.played + keys.len() > MAX_PLAYED_KEYS {
+            self.playback.clear();
+            return false;
+        }
+        self.played += keys.len();
+        for k in keys.iter().rev() {
+            self.playback.push_front(*k);
+        }
+        true
+    }
+
     /// Waits up to `timeout` for an input event.
     pub fn next_event(&mut self, timeout: Duration) -> io::Result<Option<Event>> {
+        if let Some(k) = self.playback.pop_front() {
+            return Ok(Some(Event::Key(k)));
+        }
+        if self.terminal.is_none() && self.pending.is_none() && self.queue.is_empty() {
+            // A non-blocking poll sees only scripted input; a blocking wait
+            // on an empty script gets Esc so that modal loops end (it is
+            // not input, so it is not recorded).
+            self.played = 0;
+            return Ok((!timeout.is_zero()).then_some(Event::Key(KeyChord::plain(KeyCode::Esc))));
+        }
+        let ev = self.read_event(timeout)?;
+        if let Some(Event::Key(k)) = &ev {
+            self.played = 0;
+            if let Some((_, keys)) = self.recording.as_mut()
+                && keys.len() < MAX_RECORDED_KEYS
+            {
+                keys.push(*k);
+            }
+        }
+        Ok(ev)
+    }
+
+    fn read_event(&mut self, timeout: Duration) -> io::Result<Option<Event>> {
         if let Some(e) = self.pending.take() {
             return Ok(Some(e));
         }
         if self.terminal.is_none() {
-            // A non-blocking poll sees only scripted input; a blocking wait
-            // on an empty script gets Esc so that modal loops end.
-            return Ok(match self.queue.pop_front() {
-                Some(e) => Some(e),
-                None if timeout.is_zero() => None,
-                None => Some(Event::Key(KeyChord::plain(KeyCode::Esc))),
-            });
+            // Scripted input (an empty script is handled by `next_event`).
+            return Ok(self.queue.pop_front());
         }
         // A resize the terminal did not report (callers wait at most about
         // a second between calls, so the screen is repaired soon).

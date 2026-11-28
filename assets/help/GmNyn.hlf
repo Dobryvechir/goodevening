@@ -3039,6 +3039,10 @@ endrast i dialogen ~Innstillingar for redigerar~@EditorSettings@.
  #RightCtrl+0…9#           Set eit bokmerke 0…9 på den gjeldande posisjonen
  #Ctrl+Shift+0…9#          Set eit bokmerke 0…9 på den gjeldande posisjonen
  #LeftCtrl+0…9#            Gå til bokmerke 0…9
+ #Ctrl+Alt+0…9#            Start opptak av makro 0…9
+ #Alt+0…9#                 Avslutt opptaket av makro 0…9, elles spel ho av
+                           (utan makro 0…9: gå til bokmerke 0…9)
+                           Makroar vert lagra i macros0…9.txt i profilmappa
  #Shift+Enter#             Set inn namnet på den gjeldande fila i det aktive panelet ved markøren.
  #Ctrl+Shift+Enter#        Set inn namnet på den gjeldande fila i det passive panelet ved markøren.
  #Ctrl+F#                  Set inn det fulle namnet på fila som blir redigert, ved markøren.

@@ -3155,6 +3155,10 @@ behavior can be changed in the ~Editor settings~@EditorSettings@ dialog.
  #StrgRechts+0…9#          Aktuelle Position sichern (Merker setzen)
  #Ctrl+Umsch+0…9#          Aktuelle Position sichern (Merker setzen)
  #StrgLinks+0…9#           An gesicherte Position (Merker) springen
+ #Ctrl+Alt+0…9#            Aufzeichnung von Makro 0…9 starten
+ #Alt+0…9#                 Aufzeichnung von Makro 0…9 beenden, sonst abspielen
+                           (ohne Makro 0…9: an Merker 0…9 springen)
+                           Makros werden in macros0…9.txt im Profilordner gespeichert
  #Shift+Enter#             Insert the name of the current file on the active panel at the cursor position.
  #Ctrl+Shift+Enter#        Insert the name of the current file on the passive panel at the cursor position.
  #Ctrl+F#                  Insert the full name of the file being edited at the cursor position.
