@@ -64,7 +64,11 @@ impl Ui {
     pub fn run_modal(&mut self, m: &mut dyn Modal) -> io::Result<()> {
         self.backgrounds.push(self.term.last_frame().clone());
         let r = self.modal_loop(m);
-        self.backgrounds.pop();
+        // Put back what was under the modal, so the closed window does not
+        // stay on screen (and in the background of the next modal).
+        if let Some(bg) = self.backgrounds.pop() {
+            self.draw_over(&bg, |_, _| {});
+        }
         r
     }
 
