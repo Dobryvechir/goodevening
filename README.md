@@ -109,7 +109,7 @@ is redirected) and unmask the key file with it: `key[i] ^= password[i % len]`.
 #### Encoded archives in the panels
 
 **F9 → Commands → Encoded archives** (just above **Module commands**) lists
-the configured encoded archives and adds (Ins or *Add new configuration…*),
+the configured encoded archives and adds (Ins/+ or *Add new configuration…*),
 changes (Enter) or deletes (Del) them. They are saved in `settings.toml`
 right away:
 
@@ -452,7 +452,7 @@ Build without modules: `cargo build -p gm-app --no-default-features`.
 #### SSH + SFTP
 
 Alt+F1/Alt+F2 → **SSH + SFTP** lists the saved connections (stored in
-`ssh.toml` in the gm profile): Enter connects, Ins adds, F4 edits, Del
+`ssh.toml` in the gm profile): Enter connects, Ins/+ adds, F4 edits, Del
 deletes. A connection has a *machine name*
 (`[user@]host[:port][/remote/folder]`, or `host:folder` relative to the
 remote home), an optional *user* and an optional *password*. The password is
@@ -512,7 +512,7 @@ directly.
 #### Databases
 
 Alt+F1/Alt+F2 → **Databases** lists the saved configurations (stored in
-`db.toml` in the gm profile): Enter opens, Ins adds, F4 edits, Del deletes. A
+`db.toml` in the gm profile): Enter opens, Ins/+ adds, F4 edits, Del deletes. A
 configuration has a *host* (`host[:port]`, default ports 3306 and 5432), a *Db
 name*, a *user*, an optional *password* (stored base64-encoded, which is not
 encryption) and a *driver*: **MariaDB (>= 10.0)** or **PostgreSQL**. If the

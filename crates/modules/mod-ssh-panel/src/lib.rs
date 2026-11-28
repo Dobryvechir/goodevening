@@ -1,5 +1,5 @@
 //! SSH + SFTP panel: Alt+F1/Alt+F2 → "SSH + SFTP" lists the saved
-//! connections (Enter opens, Ins adds, F4 edits, Del deletes). Each has a
+//! connections (Enter opens, Ins/+ adds, F4 edits, Del deletes). Each has a
 //! machine name (`[user@]host[:port][/remote/folder]`), an optional user
 //! and an optional password, and optionally an SSH tunnel (jump hosts,
 //! like `ssh -J`) with its own user and password.
@@ -77,7 +77,7 @@ fn busy(ui: &mut Ui, line: String) {
     draw_box(ui, &bg, TITLE, &[line]);
 }
 
-/// The saved connections: Enter opens, Ins (or the last item) adds, F4 edits, Del deletes.
+/// The saved connections: Enter opens, Ins/+ (or the last item) adds, F4 edits, Del deletes.
 fn connections_menu(ctx: &mut Ctx) {
     let path = config::store_path();
     let mut list = match config::load(&path) {
@@ -104,7 +104,7 @@ fn connections_menu(ctx: &mut Ctx) {
         let add_index = items.len();
         items.push(MenuItem::new("Add a new connection…"));
         let mut m = VMenu::new(TITLE, items);
-        m.bottom = "Enter Ins F4 Del".into();
+        m.bottom = "Enter Ins/+ F4 Del".into();
         m.min_width = 50;
         m.pass_keys = vec![KeyChord::plain(KeyCode::Insert), KeyChord::plain(KeyCode::F(4)), KeyChord::plain(KeyCode::Delete)];
         m.select(sel.min(add_index));

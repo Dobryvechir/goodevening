@@ -458,7 +458,7 @@ fn describe(c: &EncodedArchive) -> String {
 }
 
 /// F9 → Commands → Encoded archives: the configured list; Enter edits,
-/// Ins or the last item adds, Del deletes.
+/// Ins/+ or the last item adds, Del deletes.
 pub fn configure(app: &mut App) {
     let mut sel = 0;
     loop {
@@ -473,7 +473,7 @@ pub fn configure(app: &mut App) {
         let add_index = items.len();
         items.push(MenuItem::new(msg(MsgId::MEncArcAddNew)));
         let mut m = VMenu::new(plain(MsgId::MEncArcTitle), items);
-        m.bottom = "Enter Ins Del".into();
+        m.bottom = "Enter Ins/+ Del".into();
         m.min_width = 50;
         m.pass_keys = vec![KeyChord::plain(KeyCode::Insert), KeyChord::plain(KeyCode::Delete)];
         m.select(sel.min(add_index));

@@ -1,5 +1,5 @@
 //! Databases panel: Alt+F1/Alt+F2 → "Databases" lists the saved
-//! configurations (Enter opens, Ins adds, F4 edits, Del deletes). Each has
+//! configurations (Enter opens, Ins/+ adds, F4 edits, Del deletes). Each has
 //! a host, a database name, a user, an optional password and a driver
 //! (MariaDB >= 10.0 or PostgreSQL).
 //!
@@ -56,7 +56,7 @@ fn amp(s: &str) -> String {
     s.replace('&', "&&")
 }
 
-/// The saved configurations: Enter opens, Ins (or the last item) adds, F4 edits, Del deletes.
+/// The saved configurations: Enter opens, Ins/+ (or the last item) adds, F4 edits, Del deletes.
 fn configurations_menu(ctx: &mut Ctx) {
     let path = config::store_path();
     let mut list = match config::load(&path) {
@@ -82,7 +82,7 @@ fn configurations_menu(ctx: &mut Ctx) {
         let add_index = items.len();
         items.push(MenuItem::new("Add a new configuration…"));
         let mut m = VMenu::new(TITLE, items);
-        m.bottom = "Enter Ins F4 Del".into();
+        m.bottom = "Enter Ins/+ F4 Del".into();
         m.min_width = 56;
         m.pass_keys = vec![KeyChord::plain(KeyCode::Insert), KeyChord::plain(KeyCode::F(4)), KeyChord::plain(KeyCode::Delete)];
         m.select(sel.min(add_index));

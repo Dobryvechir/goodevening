@@ -448,7 +448,8 @@ fn encoded_archives_rejects_long_extension() {
     let key = f.root.join("my.key");
     std::fs::write(&key, ENC_KEY).unwrap();
     f.app.ui.term.recorded = Some(Vec::new());
-    let mut script = vec![plain(KeyCode::Right), plain(KeyCode::Right), plain(KeyCode::Char('v')), plain(KeyCode::Insert)];
+    // "=" (like "+") works like Ins in the list.
+    let mut script = vec![plain(KeyCode::Right), plain(KeyCode::Right), plain(KeyCode::Char('v')), plain(KeyCode::Char('='))];
     script.extend(text("toolong12"));
     script.push(plain(KeyCode::Tab));
     script.extend(text("txt"));
@@ -459,6 +460,7 @@ fn encoded_archives_rejects_long_extension() {
     script.extend([plain(KeyCode::Enter), plain(KeyCode::Esc), plain(KeyCode::Esc)]);
     f.run(plain(KeyCode::F(9)), script);
     let frames = f.app.ui.term.recorded.replace(Vec::new()).unwrap_or_default();
+    assert!(frames.iter().any(|fr| fr.contains("Enter Ins/+ Del")), "no Ins/+ hint shown");
     assert!(frames.iter().any(|fr| fr.contains("1 to 7 characters")), "no error shown");
     assert!(f.app.settings.encoded_archives.is_empty());
 }

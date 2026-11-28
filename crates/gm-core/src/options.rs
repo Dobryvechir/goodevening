@@ -256,7 +256,7 @@ pub fn mask_groups(app: &mut App) {
         let groups: Vec<(String, String)> = app.settings.mask_groups.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         let items = groups.iter().map(|(k, v)| MenuItem::new(format!("<{k}>  {}", gm_text::truncate_right(v, 50)))).collect();
         let mut m = VMenu::new(plain(MsgId::MMenuMaskGroups), items);
-        m.bottom = "Enter Ins Del".into();
+        m.bottom = "Enter Ins/+ Del".into();
         m.pass_keys = vec![KeyChord::plain(KeyCode::Insert), KeyChord::plain(KeyCode::Delete)];
         let (edit, idx) = match m.run(&mut app.ui) {
             MenuResult::Selected(i) => (true, Some(i)),
@@ -354,7 +354,7 @@ pub fn highlighting(app: &mut App) {
             })
             .collect();
         let mut m = VMenu::new(msg(MsgId::MHighlightTitle), items);
-        m.bottom = "Enter Ins Del F5=defaults".into();
+        m.bottom = "Enter Ins/+ Del F5=defaults".into();
         m.pass_keys = vec![KeyChord::plain(KeyCode::Insert), KeyChord::plain(KeyCode::Delete), KeyChord::plain(KeyCode::F(5))];
         let idx = match m.run(&mut app.ui) {
             MenuResult::Selected(i) => Some(i),
@@ -441,7 +441,7 @@ pub fn associations(app: &mut App) {
             .map(|a| MenuItem::new(if a.description.is_empty() { a.masks.clone() } else { format!("{} ({})", a.description, a.masks) }))
             .collect();
         let mut m = VMenu::new(msg(MsgId::MFileAssocTitle), items);
-        m.bottom = "Enter Ins Del".into();
+        m.bottom = "Enter Ins/+ Del".into();
         m.min_width = 40;
         m.pass_keys = vec![KeyChord::plain(KeyCode::Insert), KeyChord::plain(KeyCode::Delete)];
         let idx = match m.run(&mut app.ui) {

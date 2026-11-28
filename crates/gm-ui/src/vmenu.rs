@@ -298,6 +298,14 @@ impl Modal for VMenu {
                     self.result = MenuResult::Key(*k, self.selected);
                     return Flow::Done;
                 }
+                // "+" is an alternative to Ins in menus that pass Ins (insert a new item),
+                // and "=" (the unshifted "+" key on US layouts) a silent one;
+                // filterable menus keep them for typing into the filter.
+                let ins = KeyChord::plain(KeyCode::Insert);
+                if matches!(k.code, KeyCode::Char('+') | KeyCode::Char('=')) && !k.mods.ctrl() && !k.mods.alt() && !self.filterable && self.pass_keys.contains(&ins) {
+                    self.result = MenuResult::Key(ins, self.selected);
+                    return Flow::Done;
+                }
                 match (k.code, k.mods) {
                     (KeyCode::Esc, _) | (KeyCode::F(10), Mods::NONE) => {
                         if self.filterable && !self.filter.is_empty() && k.code == KeyCode::Esc {
