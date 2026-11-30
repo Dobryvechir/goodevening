@@ -189,6 +189,62 @@ fn substitute(line: &str, found: &[Placeholder], values: &mut impl Iterator<Item
     out
 }
 
+/// How a placeholder is asked for, parsed from its body.
+#[derive(Debug, PartialEq)]
+enum Field {
+    /// `${{label}}` or `${{label: initial value}}`: a text input.
+    Text { label: String, init: String },
+    /// `${{label: [a,*b,c]}}` (multi = true, checkboxes) or
+    /// `${{label: (a,*b,c)}}` (multi = false, radio buttons).
+    /// `on` marks the items that start selected (the ones written with `*`).
+    Choice { label: String, items: Vec<String>, on: Vec<bool>, sep: char, multi: bool },
+}
+
+impl Field {
+    fn label(&self) -> &str {
+        match self {
+            Field::Text { label, .. } | Field::Choice { label, .. } => label,
+        }
+    }
+}
+
+/// Parses a placeholder body (`label` or `label: spec`).
+fn parse_field(body: &str) -> Field {
+    let Some((label, spec)) = body.split_once(':') else {
+        return Field::Text { label: body.trim().to_string(), init: String::new() };
+    };
+    let label = label.trim().to_string();
+    let spec = spec.trim();
+    let inner = if let Some(s) = spec.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        Some((s, true))
+    } else {
+        spec.strip_prefix('(').and_then(|s| s.strip_suffix(')')).map(|s| (s, false))
+    };
+    let Some((inner, multi)) = inner else {
+        return Field::Text { label, init: spec.to_string() };
+    };
+    let inner = inner.trim();
+    let sep = [';', ',', ' '].into_iter().find(|&c| inner.contains(c)).unwrap_or(';');
+    let raw: Vec<&str> = if sep == ' ' { inner.split_whitespace().collect() } else { inner.split(sep).map(str::trim).collect() };
+    let mut items = Vec::with_capacity(raw.len());
+    let mut on = Vec::with_capacity(raw.len());
+    for r in raw {
+        let (item, star) = match r.strip_prefix('*') {
+            Some(rest) => (rest.trim_start(), true),
+            None => (r, false),
+        };
+        items.push(item.to_string());
+        // A radio group starts with at most one button on.
+        on.push(star && (multi || !on.contains(&true)));
+    }
+    Field::Choice { label, items, on, sep, multi }
+}
+
+/// Text shown for a choice item: `&` is literal and an empty item is visible.
+fn choice_text(item: &str) -> String {
+    if item.is_empty() { "<empty>".to_string() } else { item.replace('&', "&&") }
+}
+
 /// If the commands contain `${{label}}` placeholders, asks for their values
 /// in one dialog and returns the commands with the values substituted.
 /// Returns `None` when the user cancels.
@@ -197,16 +253,34 @@ fn fill_placeholders(app: &mut App, title: &str, commands: &[String]) -> Option<
     if found.iter().all(Vec::is_empty) {
         return Some(commands.to_vec());
     }
-    let labels: Vec<&str> = found.iter().flatten().map(|p| p.label.trim()).collect();
-    let mut lines = labels.clone();
-    lines.push(title);
-    let width = DialogBuilder::fit_width(&lines, 60, app.ui.term.size().0.saturating_sub(4).max(60));
+    let fields: Vec<Field> = found.iter().flatten().map(|p| parse_field(&p.label)).collect();
+    let mut lines: Vec<String> = vec![title.to_string()];
+    for f in &fields {
+        lines.push(f.label().to_string());
+        if let Field::Choice { items, .. } = f {
+            lines.extend(items.iter().map(|i| format!("[x] {}", choice_text(i))));
+        }
+    }
+    let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let width = DialogBuilder::fit_width(&line_refs, 60, app.ui.term.size().0.saturating_sub(4).max(60));
     let mut b = DialogBuilder::new(title, width);
-    let edits: Vec<usize> = labels
+    // For every field, the indexes of its dialog items.
+    let controls: Vec<Vec<usize>> = fields
         .iter()
-        .map(|l| {
-            b.text(l.to_string());
-            b.edit("", Some("UserMenuVar"))
+        .map(|f| {
+            b.text(f.label().to_string());
+            match f {
+                Field::Text { init, .. } => vec![b.edit(init, Some("UserMenuVar"))],
+                Field::Choice { items, on, multi, .. } => items
+                    .iter()
+                    .zip(on)
+                    .enumerate()
+                    .map(|(k, (item, &on))| {
+                        let t = choice_text(item);
+                        if *multi { b.checkbox(t, on) } else { b.radio(t, on, k == 0) }
+                    })
+                    .collect(),
+            }
         })
         .collect();
     b.separator();
@@ -215,7 +289,14 @@ fn fill_placeholders(app: &mut App, title: &str, commands: &[String]) -> Option<
     if d.run(&mut app.ui) != Some(run) {
         return None;
     }
-    let mut values = edits.iter().map(|&i| d.text(i));
+    let mut values = fields.iter().zip(&controls).map(|(f, ids)| match f {
+        Field::Text { .. } => d.text(ids[0]),
+        Field::Choice { items, sep, .. } => {
+            let chosen: Vec<&str> =
+                items.iter().zip(ids).filter(|&(_, &i)| d.checked(i)).map(|(s, _)| s.as_str()).collect();
+            chosen.join(&sep.to_string())
+        }
+    });
     Some(commands.iter().zip(&found).map(|(c, f)| substitute(c, f, &mut values)).collect())
 }
 
@@ -384,5 +465,27 @@ mod tests {
         let mut v = ["fix: it!".to_string(), String::new()].into_iter();
         assert_eq!(substitute(line, &f, &mut v), r#"git commit -m"fix: it!!"  ${{open"#);
         assert!(find_placeholders("echo }} ${{ no end").is_empty());
+    }
+
+    fn choice(label: &str, items: &[&str], on: &[bool], sep: char, multi: bool) -> Field {
+        Field::Choice {
+            label: label.into(),
+            items: items.iter().map(|s| s.to_string()).collect(),
+            on: on.to_vec(),
+            sep,
+            multi,
+        }
+    }
+
+    #[test]
+    fn fields() {
+        assert_eq!(parse_field(" msg "), Field::Text { label: "msg".into(), init: String::new() });
+        assert_eq!(parse_field("Branch:  main "), Field::Text { label: "Branch".into(), init: "main".into() });
+        assert_eq!(parse_field("Model: (*,DDOS,NETINT)"), choice("Model", &["", "DDOS", "NETINT"], &[true, false, false], ',', false));
+        assert_eq!(parse_field("F: [a;*b,c; *d]"), choice("F", &["a", "b,c", "d"], &[false, true, true], ';', true));
+        assert_eq!(parse_field("F: [ a  *b ]"), choice("F", &["a", "b"], &[false, true], ' ', true));
+        assert_eq!(parse_field("F: (*one)"), choice("F", &["one"], &[true], ';', false));
+        assert_eq!(parse_field("F: (*a,*b)"), choice("F", &["a", "b"], &[true, false], ',', false));
+        assert_eq!(parse_field("F: [a,b"), Field::Text { label: "F".into(), init: "[a,b".into() });
     }
 }
