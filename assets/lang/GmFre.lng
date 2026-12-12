@@ -4568,3 +4568,21 @@
 "La sortie est journalisée dans"
 //[MEditLargePaste]
 "Le texte à insérer dépasse {0} ko.\nL'insérer quand même ?"
+//[MBusyCopying]
+"Copie de {0}"
+//[MBusyMoving]
+"Déplacement de {0}"
+//[MBusyDeleting]
+"Suppression de {0}"
+//[MBusyWiping]
+"Destruction de {0}"
+//[MBusyOneFile]
+"1 fichier"
+//[MBusyFiles]
+"{0} fichiers"
+//[MBusyOneFolder]
+"1 dossier"
+//[MBusyFolders]
+"{0} dossiers"
+//[MBusyAnd]
+"{0} et {1}"

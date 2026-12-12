@@ -22,6 +22,8 @@ pub struct ProgressInfo {
     pub total_bytes: u64,
     pub files_done: u64,
     pub files_total: u64,
+    /// Folders in the whole operation (0 while not known yet).
+    pub dirs_total: u64,
     pub started: Option<Instant>,
 }
 
@@ -75,6 +77,12 @@ pub trait OpUi {
     fn progress(&mut self, p: &ProgressInfo) -> bool;
     fn conflict(&mut self, src: &Path, src_meta: &Metadata, dst: &Path, dst_meta: &Metadata) -> ConflictChoice;
     fn error(&mut self, what: &str, path: &Path, err: &io::Error) -> ErrorChoice;
+    /// Runs a step that cannot report progress (walking the tree, moving to
+    /// the trash, renames). It must call `work` exactly once; an interactive
+    /// UI runs it on a helper thread so it can show that it is busy.
+    fn wait(&mut self, work: &mut (dyn FnMut() + Send)) {
+        work()
+    }
 }
 
 /// Answers every question automatically (tests, scripted use).
@@ -209,22 +217,24 @@ fn walk(src: &Path, dst: &Path, follow_links: bool, out: &mut Vec<PlanItem>) -> 
 
 /// Copies or moves `sources` to `dest`.
 pub fn copy(sources: &[PathBuf], dest: &Path, opts: &CopyOptions, ui: &mut dyn OpUi) -> io::Result<Summary> {
-    let pairs = resolve_targets(sources, dest);
+    let mut pairs = resolve_targets(sources, dest);
     let mut summary = Summary::default();
 
     // Move: a rename is enough when source and target share a volume.
     let mut remaining = Vec::new();
     if opts.move_files {
-        for (s, d) in pairs {
-            if same_file(&s, &d) {
-                continue;
+        ui.wait(&mut || {
+            for (s, d) in std::mem::take(&mut pairs) {
+                if same_file(&s, &d) {
+                    continue;
+                }
+                if !d.exists() && fs::rename(&s, &d).is_ok() {
+                    summary.files += 1;
+                    continue;
+                }
+                remaining.push((s, d));
             }
-            if !d.exists() && fs::rename(&s, &d).is_ok() {
-                summary.files += 1;
-                continue;
-            }
-            remaining.push((s, d));
-        }
+        });
     } else {
         remaining = pairs;
     }
@@ -232,10 +242,13 @@ pub fn copy(sources: &[PathBuf], dest: &Path, opts: &CopyOptions, ui: &mut dyn O
         return Ok(summary);
     }
 
-    let items = plan(&remaining, !opts.copy_links_as_links)?;
+    let mut planned = Ok(Vec::new());
+    ui.wait(&mut || planned = plan(&remaining, !opts.copy_links_as_links));
+    let items = planned?;
     let mut p = ProgressInfo {
         total_bytes: items.iter().map(|i| i.size).sum(),
         files_total: items.iter().filter(|i| !i.is_dir).count() as u64,
+        dirs_total: items.iter().filter(|i| i.is_dir).count() as u64,
         started: Some(Instant::now()),
         ..Default::default()
     };
@@ -352,13 +365,15 @@ pub fn copy(sources: &[PathBuf], dest: &Path, opts: &CopyOptions, ui: &mut dyn O
 
     // Move = copy + delete of the sources that were copied completely.
     if opts.move_files && !summary.cancelled {
-        for item in copied_ok.iter().rev() {
-            if item.is_dir {
-                let _ = fs::remove_dir(&item.src);
-            } else {
-                let _ = fs::remove_file(&item.src);
+        ui.wait(&mut || {
+            for item in copied_ok.iter().rev() {
+                if item.is_dir {
+                    let _ = fs::remove_dir(&item.src);
+                } else {
+                    let _ = fs::remove_file(&item.src);
+                }
             }
-        }
+        });
     }
     Ok(summary)
 }
@@ -468,7 +483,9 @@ pub enum DeleteMode {
 pub fn delete(paths: &[PathBuf], mode: DeleteMode, ui: &mut dyn OpUi) -> io::Result<Summary> {
     let mut summary = Summary::default();
     if mode == DeleteMode::Trash {
-        match trash::delete_all(paths) {
+        let mut trashed = Ok(());
+        ui.wait(&mut || trashed = trash::delete_all(paths));
+        match trashed {
             Ok(()) => {
                 summary.files = paths.len() as u64;
                 return Ok(summary);
@@ -486,10 +503,15 @@ pub fn delete(paths: &[PathBuf], mode: DeleteMode, ui: &mut dyn OpUi) -> io::Res
         }
     }
     let mut items = Vec::new();
-    for p in paths {
-        walk(p, p, false, &mut items)?;
-    }
-    let mut pi = ProgressInfo { files_total: items.iter().filter(|i| !i.is_dir).count() as u64, started: Some(Instant::now()), ..Default::default() };
+    let mut walked = Ok(());
+    ui.wait(&mut || walked = paths.iter().try_for_each(|p| walk(p, p, false, &mut items)));
+    walked?;
+    let mut pi = ProgressInfo {
+        files_total: items.iter().filter(|i| !i.is_dir).count() as u64,
+        dirs_total: items.iter().filter(|i| i.is_dir).count() as u64,
+        started: Some(Instant::now()),
+        ..Default::default()
+    };
     let mut skip_all = false;
     // Children first: reverse plan order.
     for item in items.iter().rev() {

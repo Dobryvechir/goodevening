@@ -4568,3 +4568,21 @@
 "Tuloste kirjataan tiedostoon"
 //[MEditLargePaste]
 "Lisättävä teksti on suurempi kuin {0} kt.\nLisätäänkö silti?"
+//[MBusyCopying]
+"Kopioidaan {0}"
+//[MBusyMoving]
+"Siirretään {0}"
+//[MBusyDeleting]
+"Poistetaan {0}"
+//[MBusyWiping]
+"Tuhotaan {0}"
+//[MBusyOneFile]
+"1 tiedosto"
+//[MBusyFiles]
+"{0} tiedostoa"
+//[MBusyOneFolder]
+"1 kansio"
+//[MBusyFolders]
+"{0} kansiota"
+//[MBusyAnd]
+"{0} ja {1}"

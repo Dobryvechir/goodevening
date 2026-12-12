@@ -4568,3 +4568,21 @@
 "Wyjście jest zapisywane do"
 //[MEditLargePaste]
 "Wstawiany tekst jest większy niż {0} kB.\nWstawić mimo to?"
+//[MBusyCopying]
+"Kopiowanie ({0})"
+//[MBusyMoving]
+"Przenoszenie ({0})"
+//[MBusyDeleting]
+"Usuwanie ({0})"
+//[MBusyWiping]
+"Niszczenie ({0})"
+//[MBusyOneFile]
+"1 plik"
+//[MBusyFiles]
+"pliki: {0}"
+//[MBusyOneFolder]
+"1 folder"
+//[MBusyFolders]
+"foldery: {0}"
+//[MBusyAnd]
+"{0}, {1}"

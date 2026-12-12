@@ -2283,3 +2283,12 @@ MLogKey
 MLogQuietKey
 MLogStarted
 MEditLargePaste
+MBusyCopying
+MBusyMoving
+MBusyDeleting
+MBusyWiping
+MBusyOneFile
+MBusyFiles
+MBusyOneFolder
+MBusyFolders
+MBusyAnd

@@ -4568,3 +4568,21 @@
 "Die Ausgabe wird protokolliert in"
 //[MEditLargePaste]
 "Der einzufügende Text ist größer als {0} kB.\nTrotzdem einfügen?"
+//[MBusyCopying]
+"Kopiere {0}"
+//[MBusyMoving]
+"Verschiebe {0}"
+//[MBusyDeleting]
+"Lösche {0}"
+//[MBusyWiping]
+"Vernichte {0}"
+//[MBusyOneFile]
+"1 Datei"
+//[MBusyFiles]
+"{0} Dateien"
+//[MBusyOneFolder]
+"1 Ordner"
+//[MBusyFolders]
+"{0} Ordner"
+//[MBusyAnd]
+"{0} und {1}"

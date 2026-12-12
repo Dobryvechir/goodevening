@@ -4568,3 +4568,21 @@
 "Изходът се записва в"
 //[MEditLargePaste]
 "Текстът за вмъкване е по-голям от {0} КБ.\nДа бъде ли вмъкнат въпреки това?"
+//[MBusyCopying]
+"Копиране: {0}"
+//[MBusyMoving]
+"Преместване: {0}"
+//[MBusyDeleting]
+"Изтриване: {0}"
+//[MBusyWiping]
+"Унищожаване: {0}"
+//[MBusyOneFile]
+"1 файл"
+//[MBusyFiles]
+"{0} файла"
+//[MBusyOneFolder]
+"1 папка"
+//[MBusyFolders]
+"{0} папки"
+//[MBusyAnd]
+"{0} и {1}"

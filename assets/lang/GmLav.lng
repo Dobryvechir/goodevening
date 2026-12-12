@@ -4568,3 +4568,21 @@
 "Izvade tiek reģistrēta"
 //[MEditLargePaste]
 "Ievietojamais teksts ir lielāks par {0} kB.\nTomēr ievietot?"
+//[MBusyCopying]
+"Kopēšana ({0})"
+//[MBusyMoving]
+"Pārvietošana ({0})"
+//[MBusyDeleting]
+"Dzēšana ({0})"
+//[MBusyWiping]
+"Iznīcināšana ({0})"
+//[MBusyOneFile]
+"1 fails"
+//[MBusyFiles]
+"faili: {0}"
+//[MBusyOneFolder]
+"1 mape"
+//[MBusyFolders]
+"mapes: {0}"
+//[MBusyAnd]
+"{0}, {1}"

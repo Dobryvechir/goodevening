@@ -4568,3 +4568,21 @@
 "Вывод записывается в файл"
 //[MEditLargePaste]
 "Вставляемый текст больше {0} КБ.\nВсё равно вставить?"
+//[MBusyCopying]
+"Копирование ({0})"
+//[MBusyMoving]
+"Перемещение ({0})"
+//[MBusyDeleting]
+"Удаление ({0})"
+//[MBusyWiping]
+"Уничтожение ({0})"
+//[MBusyOneFile]
+"1 файл"
+//[MBusyFiles]
+"файлов: {0}"
+//[MBusyOneFolder]
+"1 папка"
+//[MBusyFolders]
+"папок: {0}"
+//[MBusyAnd]
+"{0}, {1}"

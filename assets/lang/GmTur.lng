@@ -4568,3 +4568,21 @@
 "Çıktı şuraya kaydediliyor:"
 //[MEditLargePaste]
 "Eklenecek metin {0} kB'tan büyük.\nYine de eklensin mi?"
+//[MBusyCopying]
+"{0} kopyalanıyor"
+//[MBusyMoving]
+"{0} taşınıyor"
+//[MBusyDeleting]
+"{0} siliniyor"
+//[MBusyWiping]
+"{0} yok ediliyor"
+//[MBusyOneFile]
+"1 dosya"
+//[MBusyFiles]
+"{0} dosya"
+//[MBusyOneFolder]
+"1 klasör"
+//[MBusyFolders]
+"{0} klasör"
+//[MBusyAnd]
+"{0} ve {1}"

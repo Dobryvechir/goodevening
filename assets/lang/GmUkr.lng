@@ -4568,3 +4568,21 @@
 "Вивід записується у файл"
 //[MEditLargePaste]
 "Текст для вставлення перевищує {0} КБ.\nВсе одно вставити?"
+//[MBusyCopying]
+"Копіювання ({0})"
+//[MBusyMoving]
+"Переміщення ({0})"
+//[MBusyDeleting]
+"Видалення ({0})"
+//[MBusyWiping]
+"Знищення ({0})"
+//[MBusyOneFile]
+"1 файл"
+//[MBusyFiles]
+"файлів: {0}"
+//[MBusyOneFolder]
+"1 папка"
+//[MBusyFolders]
+"папок: {0}"
+//[MBusyAnd]
+"{0}, {1}"

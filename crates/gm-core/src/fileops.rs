@@ -6,27 +6,141 @@ use gm_fs::{ConflictAction, ConflictChoice, CopyOptions, DeleteMode, ErrorChoice
 use gm_i18n::{MsgId, fmt, msg, plain};
 use gm_term::{Buffer, KeyCode};
 use gm_ui::dialog::DialogBuilder;
-use gm_ui::message::{bar, draw_box};
+use gm_ui::message::{bar, draw_box, draw_box_warn};
 use gm_ui::{Ui, draw, message, message_warn};
 use std::fs::Metadata;
+use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
-/// Progress window + interactive conflict/error questions.
+/// What a file operation does, for its busy notice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BusyOp {
+    Copy,
+    Move,
+    Delete,
+    Wipe,
+}
+
+/// How long an operation runs before its busy notice appears.
+const BUSY_DELAY: Duration = Duration::from_millis(500);
+
+/// The first line of the busy notice: "Removing 2 files and 5 folders".
+pub fn busy_headline(op: BusyOp, files: u64, dirs: u64) -> String {
+    let f = match files {
+        0 => None,
+        1 => Some(plain(MsgId::MBusyOneFile)),
+        n => Some(fmt(MsgId::MBusyFiles, &[&n])),
+    };
+    let d = match dirs {
+        0 => None,
+        1 => Some(plain(MsgId::MBusyOneFolder)),
+        n => Some(fmt(MsgId::MBusyFolders, &[&n])),
+    };
+    let what = match (f, d) {
+        (Some(f), Some(d)) => fmt(MsgId::MBusyAnd, &[&f, &d]),
+        (Some(x), None) | (None, Some(x)) => x,
+        (None, None) => "…".to_string(),
+    };
+    let id = match op {
+        BusyOp::Copy => MsgId::MBusyCopying,
+        BusyOp::Move => MsgId::MBusyMoving,
+        BusyOp::Delete => MsgId::MBusyDeleting,
+        BusyOp::Wipe => MsgId::MBusyWiping,
+    };
+    fmt(id, &[&what])
+}
+
+/// Files and folders among `names` in the active panel.
+fn count_kinds(app: &mut App, names: &[String]) -> (u64, u64) {
+    let set: HashSet<&str> = names.iter().map(String::as_str).collect();
+    let dirs = app.active().files.entries.iter().filter(|e| e.is_dir && set.contains(e.name.as_str())).count() as u64;
+    (names.len() as u64 - dirs.min(names.len() as u64), dirs)
+}
+
+/// Runs `work` on a helper thread while this one waits. Once the operation
+/// has run for `BUSY_DELAY` (counted from `started`), `show` is called once.
+fn wait_thread<R: Send>(started: Instant, work: impl FnOnce() -> R + Send, mut show: impl FnMut()) -> R {
+    let main = std::thread::current();
+    std::thread::scope(|s| {
+        let h = s.spawn(move || {
+            let r = work();
+            main.unpark();
+            r
+        });
+        let mut shown = false;
+        while !h.is_finished() {
+            let left = BUSY_DELAY.saturating_sub(started.elapsed());
+            if left.is_zero() && !shown {
+                show();
+                shown = true;
+            }
+            std::thread::park_timeout(if shown { Duration::from_millis(100) } else { left.min(Duration::from_millis(100)) });
+        }
+        match h.join() {
+            Ok(r) => r,
+            Err(e) => std::panic::resume_unwind(e),
+        }
+    })
+}
+
+/// Runs a step that reports no progress (a provider deleting or renaming)
+/// with the busy notice shown if it takes longer than `BUSY_DELAY`.
+fn run_busy<R: Send>(ui: &mut Ui, title: &str, headline: &str, work: impl FnOnce() -> R + Send) -> R {
+    let bg = ui.term.last_frame().clone();
+    let mut shown = false;
+    let r = wait_thread(Instant::now(), work, || {
+        draw_box_warn(ui, &bg, title, &[headline.to_string()]);
+        shown = true;
+    });
+    if shown {
+        ui.draw_over(&bg, |_, _| {});
+    }
+    r
+}
+
+/// Progress of a file operation + interactive conflict/error questions.
+/// Nothing is drawn during the first `BUSY_DELAY`; then a red box tells
+/// what is done to how many files and folders, and how far it got. The box
+/// is removed when the operation ends.
 pub struct ProgressUi<'a> {
     pub ui: &'a mut Ui,
     bg: Buffer,
     title: String,
-    verb: String,
+    op: BusyOp,
+    files: u64,
+    dirs: u64,
+    started: Instant,
+    shown: bool,
     last: Option<Instant>,
     confirm_interrupt: bool,
 }
 
 impl<'a> ProgressUi<'a> {
-    pub fn new(ui: &'a mut Ui, title: &str, verb: &str, confirm_interrupt: bool) -> ProgressUi<'a> {
+    /// `files` and `dirs` are the selected items; the totals of the whole
+    /// tree replace them once the operation has counted them.
+    pub fn new(ui: &'a mut Ui, title: &str, op: BusyOp, files: u64, dirs: u64, confirm_interrupt: bool) -> ProgressUi<'a> {
         let bg = ui.term.last_frame().clone();
-        ProgressUi { ui, bg, title: title.to_string(), verb: verb.to_string(), last: None, confirm_interrupt }
+        ProgressUi {
+            ui,
+            bg,
+            title: title.to_string(),
+            op,
+            files,
+            dirs,
+            started: Instant::now(),
+            shown: false,
+            last: None,
+            confirm_interrupt,
+        }
+    }
+
+    fn show(&mut self, details: Vec<String>) {
+        let mut lines = vec![busy_headline(self.op, self.files, self.dirs)];
+        lines.extend(details);
+        draw_box_warn(self.ui, &self.bg, &self.title, &lines);
+        self.shown = true;
     }
 }
 
@@ -36,10 +150,14 @@ fn fmt_time(t: Option<SystemTime>) -> String {
 
 impl OpUi for ProgressUi<'_> {
     fn progress(&mut self, p: &ProgressInfo) -> bool {
-        if self.last.is_none_or(|l| l.elapsed().as_millis() >= 100) {
+        if p.files_total + p.dirs_total > 0 {
+            self.files = p.files_total;
+            self.dirs = p.dirs_total;
+        }
+        if self.started.elapsed() >= BUSY_DELAY && self.last.is_none_or(|l| l.elapsed().as_millis() >= 100) {
             self.last = Some(Instant::now());
             let w = 50usize;
-            let mut lines = vec![self.verb.clone(), gm_text::truncate_left(&p.current_src.display().to_string(), w)];
+            let mut lines = vec![gm_text::truncate_left(&p.current_src.display().to_string(), w)];
             if !p.current_dst.as_os_str().is_empty() {
                 lines.push(msg(MsgId::MCopyTo).to_string());
                 lines.push(gm_text::truncate_left(&p.current_dst.display().to_string(), w));
@@ -60,7 +178,7 @@ impl OpUi for ProgressUi<'_> {
                 }
             }
             lines.push(stat);
-            draw_box(self.ui, &self.bg, &self.title, &lines);
+            self.show(lines);
             if p.total_bytes > 0 {
                 self.ui.term.set_progress(Some((p.total_done * 100 / p.total_bytes.max(1)) as u8));
             }
@@ -146,11 +264,31 @@ impl OpUi for ProgressUi<'_> {
             _ => ErrorChoice::Cancel,
         }
     }
+
+    fn wait(&mut self, work: &mut (dyn FnMut() + Send)) {
+        let started = self.started;
+        let mut show = false;
+        // The helper thread cannot draw: the box is drawn here once the
+        // delay has passed, with the counts known so far.
+        let ui = &mut *self.ui;
+        let (bg, title, headline) = (&self.bg, &self.title, busy_headline(self.op, self.files, self.dirs));
+        wait_thread(started, work, || {
+            draw_box_warn(ui, bg, title, std::slice::from_ref(&headline));
+            show = true;
+        });
+        if show {
+            self.shown = true;
+            self.last = None;
+        }
+    }
 }
 
 impl Drop for ProgressUi<'_> {
     fn drop(&mut self) {
         self.ui.term.set_progress(None);
+        if self.shown {
+            self.ui.draw_over(&self.bg, |_, _| {});
+        }
     }
 }
 
@@ -248,6 +386,9 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
     };
     let confirm_interrupt = app.settings.confirm.interrupt;
     let title = if mv { plain(MsgId::MMoveDlgTitle) } else { plain(MsgId::MCopyDlgTitle) };
+    let op = if mv { BusyOp::Move } else { BusyOp::Copy };
+    let (n_files, n_dirs) = count_kinds(app, &names);
+    let headline = busy_headline(op, n_files, n_dirs);
 
     // The destination is the passive panel's provider (archive, temporary
     // panel, remote machine…) rather than a local folder.
@@ -261,7 +402,7 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
             let (r, result, keep) = {
                 let ui = &mut app.ui;
                 let files = if app.active_left { &mut app.right.files } else { &mut app.left.files };
-                let r = files.provider_mut().put_files(&paths, &mut transfer_progress(ui, &bg, &title));
+                let r = files.provider_mut().put_files(&paths, &mut transfer_progress(ui, &bg, &title, &headline, Instant::now()));
                 (r, files.provider_mut().take_result_file(), !files.provider().delete_after_move())
             };
             // Scripts run in a database: their output.
@@ -272,7 +413,7 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
                 Ok(()) => {
                     if mv && !keep {
                         let res = {
-                            let mut pui = ProgressUi::new(&mut app.ui, msg(MsgId::MDeletingTitle), msg(MsgId::MDeleting), confirm_interrupt);
+                            let mut pui = ProgressUi::new(&mut app.ui, msg(MsgId::MDeletingTitle), BusyOp::Delete, n_files, n_dirs, confirm_interrupt);
                             gm_fs::delete(&paths, DeleteMode::Permanent, &mut pui)
                         };
                         if let Err(e) = res {
@@ -288,9 +429,8 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
             let sources: Vec<PathBuf> = names.iter().map(|n| src_dir.join(n)).collect();
             let dp = PathBuf::from(dest_s.trim());
             let dp = if dp.is_absolute() { dp } else { src_dir.join(dp) };
-            let verb = if mv { plain(MsgId::MMoveDlgTitle) } else { plain(MsgId::MCopyDlgTitle) };
             let res = {
-                let mut pui = ProgressUi::new(&mut app.ui, &title, &verb, confirm_interrupt);
+                let mut pui = ProgressUi::new(&mut app.ui, &title, op, n_files, n_dirs, confirm_interrupt);
                 gm_fs::copy(&sources, &dp, &opts, &mut pui)
             };
             match res {
@@ -305,12 +445,22 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
                 return;
             }
             let dest = dest_s.trim();
-            for n in &names {
-                let to = if names.len() == 1 { dest.to_string() } else { format!("{}/{n}", dest.trim_end_matches('/')) };
-                if let Err(e) = app.active().files.provider_mut().rename(n, &to) {
-                    gm_ui::message::error(&mut app.ui, &title, &format!("{n}\n{e}"));
-                    break;
-                }
+            let failed = {
+                let ui = &mut app.ui;
+                let files = if app.active_left { &mut app.left.files } else { &mut app.right.files };
+                let provider = files.provider_mut();
+                run_busy(ui, &title, &headline, || {
+                    for n in &names {
+                        let to = if names.len() == 1 { dest.to_string() } else { format!("{}/{n}", dest.trim_end_matches('/')) };
+                        if let Err(e) = provider.rename(n, &to) {
+                            return Some(format!("{n}\n{e}"));
+                        }
+                    }
+                    None
+                })
+            };
+            if let Some(e) = failed {
+                gm_ui::message::error(&mut app.ui, &title, &e);
             }
             app.active().files.clear_selection();
         }
@@ -322,7 +472,7 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
                 std::process::id(),
                 SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
             ));
-            let r = transfer_between_providers(app, &names, &tmp, &title);
+            let r = transfer_between_providers(app, &names, &tmp, &title, &headline);
             let _ = std::fs::remove_dir_all(&tmp);
             let result = app.passive().files.provider_mut().take_result_file();
             if let Some(f) = result {
@@ -331,7 +481,7 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
             let keep = !app.active().files.provider().delete_after_move() || !app.passive().files.provider().delete_after_move();
             match r {
                 Ok(()) => {
-                    if mv && !keep && let Err(e) = app.active().files.provider_mut().delete(&names) {
+                    if mv && !keep && let Err(e) = provider_delete(app, &names, &busy_headline(BusyOp::Delete, n_files, n_dirs)) {
                         gm_ui::message::error(&mut app.ui, &title, &e.to_string());
                     }
                     app.active().files.clear_selection();
@@ -350,12 +500,12 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
             let r = {
                 let ui = &mut app.ui;
                 let files = if app.active_left { &mut app.left.files } else { &mut app.right.files };
-                files.provider_mut().get_files(&names, &dp, &mut transfer_progress(ui, &bg, &title))
+                files.provider_mut().get_files(&names, &dp, &mut transfer_progress(ui, &bg, &title, &headline, Instant::now()))
             };
             let keep = !app.active().files.provider().delete_after_move();
             match r {
                 Ok(()) => {
-                    if mv && !keep && let Err(e) = app.active().files.provider_mut().delete(&names) {
+                    if mv && !keep && let Err(e) = provider_delete(app, &names, &busy_headline(BusyOp::Delete, n_files, n_dirs)) {
                         gm_ui::message::error(&mut app.ui, &title, &e.to_string());
                     }
                     app.active().files.clear_selection();
@@ -371,20 +521,27 @@ pub fn copy_move(app: &mut App, mv: bool, in_place: bool) {
     }
 }
 
-/// Progress of a provider transfer: the current item and its bytes, in a
-/// box redrawn at most every 100 ms. Esc stops the transfer.
-fn transfer_progress<'a>(ui: &'a mut Ui, bg: &'a gm_term::Buffer, title: &'a str) -> impl FnMut(&str, u64) -> bool + 'a {
+/// Progress of a provider transfer: after `BUSY_DELAY` (counted from
+/// `started`), the busy notice with the current item and its bytes, redrawn
+/// at most every 100 ms. Esc stops the transfer.
+fn transfer_progress<'a>(
+    ui: &'a mut Ui,
+    bg: &'a gm_term::Buffer,
+    title: &'a str,
+    headline: &'a str,
+    started: Instant,
+) -> impl FnMut(&str, u64) -> bool + 'a {
     let mut last: Option<Instant> = None;
     let mut last_name = String::new();
     move |name, bytes| {
-        if name != last_name || last.is_none_or(|l| l.elapsed().as_millis() >= 100) {
+        if started.elapsed() >= BUSY_DELAY && (name != last_name || last.is_none_or(|l| l.elapsed().as_millis() >= 100)) {
             last = Some(Instant::now());
             last_name = name.to_string();
-            let mut lines = vec![gm_text::truncate_left(name, 50)];
+            let mut lines = vec![headline.to_string(), gm_text::truncate_left(name, 50)];
             if bytes > 0 {
                 lines.push(format!("{} {}", draw::group_digits(bytes), msg(MsgId::MQuickViewBytes)));
             }
-            draw_box(ui, bg, title, &lines);
+            draw_box_warn(ui, bg, title, &lines);
             return !matches!(ui.poll_key(), Some(k) if k.code == KeyCode::Esc);
         }
         true
@@ -393,14 +550,25 @@ fn transfer_progress<'a>(ui: &'a mut Ui, bg: &'a gm_term::Buffer, title: &'a str
 
 /// Copies `names` from the active panel's provider into the passive one's,
 /// through the local folder `tmp`.
-fn transfer_between_providers(app: &mut App, names: &[String], tmp: &Path, title: &str) -> io::Result<()> {
+fn transfer_between_providers(app: &mut App, names: &[String], tmp: &Path, title: &str, headline: &str) -> io::Result<()> {
     std::fs::create_dir_all(tmp)?;
     let bg = app.ui.term.last_frame().clone();
+    let started = Instant::now();
     let ui = &mut app.ui;
     let (src, dst) = if app.active_left { (&mut app.left.files, &mut app.right.files) } else { (&mut app.right.files, &mut app.left.files) };
-    src.provider_mut().get_files(names, tmp, &mut transfer_progress(ui, &bg, title))?;
+    src.provider_mut().get_files(names, tmp, &mut transfer_progress(ui, &bg, title, headline, started))?;
     let paths: Vec<PathBuf> = names.iter().map(|n| tmp.join(n)).collect();
-    dst.provider_mut().put_files(&paths, &mut transfer_progress(ui, &bg, title))
+    dst.provider_mut().put_files(&paths, &mut transfer_progress(ui, &bg, title, headline, started))
+}
+
+/// Deletes `names` from the active panel's provider, with the busy notice
+/// if that takes longer than `BUSY_DELAY`.
+fn provider_delete(app: &mut App, names: &[String], headline: &str) -> io::Result<()> {
+    let title = plain(MsgId::MDeletingTitle);
+    let ui = &mut app.ui;
+    let files = if app.active_left { &mut app.left.files } else { &mut app.right.files };
+    let provider = files.provider_mut();
+    run_busy(ui, &title, headline, || provider.delete(names))
 }
 
 /// F8 / Shift+Del / Alt+Del.
@@ -433,8 +601,10 @@ pub fn delete(app: &mut App, mut mode: DeleteMode) {
     } else if app.settings.confirm.delete && message_warn(&mut app.ui, title, &q, &[btn, msg(MsgId::MCancel)]) != Some(0) {
         return;
     }
+    let op = if mode == DeleteMode::Wipe { BusyOp::Wipe } else { BusyOp::Delete };
+    let (n_files, n_dirs) = count_kinds(app, &names);
     let Some(dir) = app.active().files.local_dir() else {
-        if let Err(e) = app.active().files.provider_mut().delete(&names) {
+        if let Err(e) = provider_delete(app, &names, &busy_headline(op, n_files, n_dirs)) {
             gm_ui::message::error(&mut app.ui, title, &e.to_string());
         }
         app.refresh_panels();
@@ -462,7 +632,7 @@ pub fn delete(app: &mut App, mut mode: DeleteMode) {
     let paths: Vec<PathBuf> = names.iter().map(|n| dir.join(n)).collect();
     let confirm_interrupt = app.settings.confirm.interrupt;
     let res = {
-        let mut pui = ProgressUi::new(&mut app.ui, msg(MsgId::MDeletingTitle), msg(MsgId::MDeleting), confirm_interrupt);
+        let mut pui = ProgressUi::new(&mut app.ui, msg(MsgId::MDeletingTitle), op, n_files, n_dirs, confirm_interrupt);
         gm_fs::delete(&paths, mode, &mut pui)
     };
     if let Err(e) = res {
@@ -668,4 +838,26 @@ pub fn folder_size(app: &mut App, p: &Path) {
         if stopped { "\n…" } else { "" }
     );
     message(&mut app.ui, &title, &text, &[msg(MsgId::MOk)]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn busy_headlines() {
+        gm_i18n::set_language("English");
+        assert_eq!(busy_headline(BusyOp::Delete, 2, 5), "Removing 2 files and 5 folders");
+        assert_eq!(busy_headline(BusyOp::Copy, 1, 0), "Copying 1 file");
+        assert_eq!(busy_headline(BusyOp::Move, 0, 1), "Moving 1 folder");
+    }
+
+    #[test]
+    fn wait_thread_shows_only_when_slow() {
+        let mut shown = 0;
+        assert_eq!(wait_thread(Instant::now(), || 7, || shown += 1), 7);
+        assert_eq!(shown, 0);
+        wait_thread(Instant::now(), || std::thread::sleep(Duration::from_millis(700)), || shown += 1);
+        assert_eq!(shown, 1);
+    }
 }

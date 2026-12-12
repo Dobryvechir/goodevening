@@ -84,18 +84,29 @@ pub fn error(ui: &mut Ui, title: &str, text: &str) {
 
 /// Draws a non-interactive box (progress / "please wait") over `bg`.
 pub fn draw_box(ui: &mut Ui, bg: &Buffer, title: &str, lines: &[String]) {
+    draw_box_styled(ui, bg, title, lines, false);
+}
+
+/// Same as `draw_box` with the red warning colors ("busy" notices).
+pub fn draw_box_warn(ui: &mut Ui, bg: &Buffer, title: &str, lines: &[String]) {
+    draw_box_styled(ui, bg, title, lines, true);
+}
+
+fn draw_box_styled(ui: &mut Ui, bg: &Buffer, title: &str, lines: &[String], warn: bool) {
+    let p = |normal: PaletteId, w: PaletteId| style(if warn { w } else { normal });
     ui.draw_over(bg, |buf, screen| {
-        let w = lines.iter().map(|l| str_width(l) as u16 + 10).max().unwrap_or(30).clamp(30, screen.width.saturating_sub(4));
+        let content = lines.iter().map(|l| str_width(l)).max().unwrap_or(0).max(str_width(title) + 2) as u16;
+        let w = (content + 10).clamp(30, screen.width.saturating_sub(4).max(30));
         let h = lines.len() as u16 + 4;
         let r = draw::centered(screen, w, h);
-        let text = style(PaletteId::DialogText);
+        let text = p(PaletteId::DialogText, PaletteId::WarnDialogText);
         draw::fill(buf, r, ' ', text);
         draw::frame(
             buf,
             Rect::new(r.x + 3, r.y + 1, r.width - 6, r.height - 2),
             true,
-            style(PaletteId::DialogBox),
-            Some((title, style(PaletteId::DialogBoxTitle))),
+            p(PaletteId::DialogBox, PaletteId::WarnDialogBox),
+            Some((title, p(PaletteId::DialogBoxTitle, PaletteId::WarnDialogBoxTitle))),
         );
         draw::shadow(buf, r);
         for (i, l) in lines.iter().enumerate() {

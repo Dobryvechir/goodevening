@@ -4568,3 +4568,21 @@
 "A kimenet naplózásának helye:"
 //[MEditLargePaste]
 "A beillesztendő szöveg nagyobb, mint {0} kB.\nMégis beilleszti?"
+//[MBusyCopying]
+"{0} másolása"
+//[MBusyMoving]
+"{0} áthelyezése"
+//[MBusyDeleting]
+"{0} törlése"
+//[MBusyWiping]
+"{0} megsemmisítése"
+//[MBusyOneFile]
+"1 fájl"
+//[MBusyFiles]
+"{0} fájl"
+//[MBusyOneFolder]
+"1 mappa"
+//[MBusyFolders]
+"{0} mappa"
+//[MBusyAnd]
+"{0} és {1}"

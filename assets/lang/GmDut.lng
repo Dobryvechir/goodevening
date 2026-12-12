@@ -4568,3 +4568,21 @@
 "De uitvoer wordt gelogd naar"
 //[MEditLargePaste]
 "De in te voegen tekst is groter dan {0} kB.\nToch invoegen?"
+//[MBusyCopying]
+"{0} kopiëren"
+//[MBusyMoving]
+"{0} verplaatsen"
+//[MBusyDeleting]
+"{0} verwijderen"
+//[MBusyWiping]
+"{0} vernietigen"
+//[MBusyOneFile]
+"1 bestand"
+//[MBusyFiles]
+"{0} bestanden"
+//[MBusyOneFolder]
+"1 map"
+//[MBusyFolders]
+"{0} mappen"
+//[MBusyAnd]
+"{0} en {1}"

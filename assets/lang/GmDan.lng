@@ -4568,3 +4568,21 @@
 "Output logges til"
 //[MEditLargePaste]
 "Teksten, der skal indsættes, er større end {0} kB.\nVil du indsætte den alligevel?"
+//[MBusyCopying]
+"Kopierer {0}"
+//[MBusyMoving]
+"Flytter {0}"
+//[MBusyDeleting]
+"Sletter {0}"
+//[MBusyWiping]
+"Destruerer {0}"
+//[MBusyOneFile]
+"1 fil"
+//[MBusyFiles]
+"{0} filer"
+//[MBusyOneFolder]
+"1 mappe"
+//[MBusyFolders]
+"{0} mapper"
+//[MBusyAnd]
+"{0} og {1}"

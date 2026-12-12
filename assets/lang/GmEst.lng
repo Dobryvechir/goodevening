@@ -4568,3 +4568,21 @@
 "Väljund logitakse faili"
 //[MEditLargePaste]
 "Lisatav tekst on suurem kui {0} kB.\nKas lisada ikkagi?"
+//[MBusyCopying]
+"Kopeerin {0}"
+//[MBusyMoving]
+"Teisaldan {0}"
+//[MBusyDeleting]
+"Kustutan {0}"
+//[MBusyWiping]
+"Hävitan {0}"
+//[MBusyOneFile]
+"1 fail"
+//[MBusyFiles]
+"{0} faili"
+//[MBusyOneFolder]
+"1 kaust"
+//[MBusyFolders]
+"{0} kausta"
+//[MBusyAnd]
+"{0} ja {1}"

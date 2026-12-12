@@ -4568,3 +4568,21 @@
 "Ieșirea este înregistrată în"
 //[MEditLargePaste]
 "Textul de inserat este mai mare de {0} kB.\nÎl inserați oricum?"
+//[MBusyCopying]
+"Copiere: {0}"
+//[MBusyMoving]
+"Mutare: {0}"
+//[MBusyDeleting]
+"Ștergere: {0}"
+//[MBusyWiping]
+"Distrugere: {0}"
+//[MBusyOneFile]
+"1 fișier"
+//[MBusyFiles]
+"{0} fișiere"
+//[MBusyOneFolder]
+"1 dosar"
+//[MBusyFolders]
+"{0} dosare"
+//[MBusyAnd]
+"{0} și {1}"

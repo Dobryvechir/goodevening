@@ -4568,3 +4568,21 @@
 "Utdata loggas till"
 //[MEditLargePaste]
 "Texten som ska infogas är större än {0} kB.\nVill du infoga den ändå?"
+//[MBusyCopying]
+"Kopierar {0}"
+//[MBusyMoving]
+"Flyttar {0}"
+//[MBusyDeleting]
+"Tar bort {0}"
+//[MBusyWiping]
+"Förstör {0}"
+//[MBusyOneFile]
+"1 fil"
+//[MBusyFiles]
+"{0} filer"
+//[MBusyOneFolder]
+"1 mapp"
+//[MBusyFolders]
+"{0} mappar"
+//[MBusyAnd]
+"{0} och {1}"

@@ -4568,3 +4568,21 @@
 "L'output viene registrato in"
 //[MEditLargePaste]
 "Il testo da inserire supera i {0} kB.\nInserirlo comunque?"
+//[MBusyCopying]
+"Copia di {0}"
+//[MBusyMoving]
+"Spostamento di {0}"
+//[MBusyDeleting]
+"Eliminazione di {0}"
+//[MBusyWiping]
+"Distruzione di {0}"
+//[MBusyOneFile]
+"1 file"
+//[MBusyFiles]
+"{0} file"
+//[MBusyOneFolder]
+"1 cartella"
+//[MBusyFolders]
+"{0} cartelle"
+//[MBusyAnd]
+"{0} e {1}"

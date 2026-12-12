@@ -4568,3 +4568,21 @@
 "Výstup se zaznamenává do"
 //[MEditLargePaste]
 "Vkládaný text je větší než {0} kB.\nPřesto jej vložit?"
+//[MBusyCopying]
+"Kopírování ({0})"
+//[MBusyMoving]
+"Přesouvání ({0})"
+//[MBusyDeleting]
+"Odstraňování ({0})"
+//[MBusyWiping]
+"Skartování ({0})"
+//[MBusyOneFile]
+"1 soubor"
+//[MBusyFiles]
+"soubory: {0}"
+//[MBusyOneFolder]
+"1 složka"
+//[MBusyFolders]
+"složky: {0}"
+//[MBusyAnd]
+"{0}, {1}"

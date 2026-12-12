@@ -4568,3 +4568,21 @@
 "Išvestis įrašoma į"
 //[MEditLargePaste]
 "Įterpiamas tekstas didesnis nei {0} kB.\nVis tiek įterpti?"
+//[MBusyCopying]
+"Kopijuojama ({0})"
+//[MBusyMoving]
+"Perkeliama ({0})"
+//[MBusyDeleting]
+"Šalinama ({0})"
+//[MBusyWiping]
+"Naikinama ({0})"
+//[MBusyOneFile]
+"1 failas"
+//[MBusyFiles]
+"failų: {0}"
+//[MBusyOneFolder]
+"1 aplankas"
+//[MBusyFolders]
+"aplankų: {0}"
+//[MBusyAnd]
+"{0}, {1}"

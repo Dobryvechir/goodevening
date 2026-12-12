@@ -4568,3 +4568,21 @@
 "Utdata blir loggført til"
 //[MEditLargePaste]
 "Teksten som skal setjast inn, er større enn {0} kB.\nVil du setje han inn likevel?"
+//[MBusyCopying]
+"Kopierer {0}"
+//[MBusyMoving]
+"Flyttar {0}"
+//[MBusyDeleting]
+"Slettar {0}"
+//[MBusyWiping]
+"Makulerer {0}"
+//[MBusyOneFile]
+"1 fil"
+//[MBusyFiles]
+"{0} filer"
+//[MBusyOneFolder]
+"1 mappe"
+//[MBusyFolders]
+"{0} mapper"
+//[MBusyAnd]
+"{0} og {1}"

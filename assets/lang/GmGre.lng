@@ -4568,3 +4568,21 @@
 "Η έξοδος καταγράφεται στο"
 //[MEditLargePaste]
 "Το κείμενο προς εισαγωγή υπερβαίνει τα {0} kB.\nΝα εισαχθεί παρ' όλα αυτά;"
+//[MBusyCopying]
+"Αντιγραφή: {0}"
+//[MBusyMoving]
+"Μετακίνηση: {0}"
+//[MBusyDeleting]
+"Διαγραφή: {0}"
+//[MBusyWiping]
+"Καταστροφή: {0}"
+//[MBusyOneFile]
+"1 αρχείο"
+//[MBusyFiles]
+"{0} αρχεία"
+//[MBusyOneFolder]
+"1 φάκελος"
+//[MBusyFolders]
+"{0} φάκελοι"
+//[MBusyAnd]
+"{0} και {1}"

@@ -4568,3 +4568,21 @@
 "The output is logged to"
 //[MEditLargePaste]
 "The text to insert is larger than {0} kB.\nInsert it anyway?"
+//[MBusyCopying]
+"Copying {0}"
+//[MBusyMoving]
+"Moving {0}"
+//[MBusyDeleting]
+"Removing {0}"
+//[MBusyWiping]
+"Wiping {0}"
+//[MBusyOneFile]
+"1 file"
+//[MBusyFiles]
+"{0} files"
+//[MBusyOneFolder]
+"1 folder"
+//[MBusyFolders]
+"{0} folders"
+//[MBusyAnd]
+"{0} and {1}"

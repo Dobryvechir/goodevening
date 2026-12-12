@@ -4568,3 +4568,21 @@
 "הפלט נרשם אל"
 //[MEditLargePaste]
 "הטקסט להוספה גדול מ-{0} KB.\nלהוסיף בכל זאת?"
+//[MBusyCopying]
+"מעתיק {0}"
+//[MBusyMoving]
+"מעביר {0}"
+//[MBusyDeleting]
+"מוחק {0}"
+//[MBusyWiping]
+"משמיד {0}"
+//[MBusyOneFile]
+"קובץ אחד"
+//[MBusyFiles]
+"{0} קבצים"
+//[MBusyOneFolder]
+"תיקייה אחת"
+//[MBusyFolders]
+"{0} תיקיות"
+//[MBusyAnd]
+"{0} ו-{1}"
