@@ -200,26 +200,29 @@ impl OpUi for ProgressUi<'_> {
     }
 
     fn conflict(&mut self, src: &Path, sm: &Metadata, dst: &Path, dm: &Metadata) -> ConflictChoice {
-        let mut b = DialogBuilder::new(msg(MsgId::MWarning), 72).warn();
+        let labels = [
+            msg(MsgId::MCopyOverwrite),
+            msg(MsgId::MCopySkip),
+            msg(MsgId::MCopyRename),
+            msg(MsgId::MCopyAppend),
+            msg(MsgId::MCopyOnlyNewerFiles),
+            msg(MsgId::MCopyCancel),
+        ];
+        // Widen the dialog (up to the screen width) so the button row fits:
+        // translations such as Norwegian are much longer than English.
+        let buttons_w: usize = labels.iter().map(|l| draw::label_width(l) + 4).sum::<usize>() + labels.len() - 1;
+        let screen_w = usize::from(self.ui.term.size().0);
+        let width = (buttons_w + 6).max(72).min(screen_w.max(72)) as u16;
+        let mut b = DialogBuilder::new(msg(MsgId::MWarning), width).warn();
         b.text_center(msg(MsgId::MCopyFileExist));
-        b.text_center(gm_text::truncate_left(&dst.display().to_string(), 60));
+        b.text_center(gm_text::truncate_left(&dst.display().to_string(), usize::from(width) - 12));
         b.separator();
         b.text(format!("{:<10}{:>16}  {}", plain(MsgId::MCopySource), draw::group_digits(sm.len()), fmt_time(sm.modified().ok())));
         b.text(format!("{:<10}{:>16}  {}", plain(MsgId::MCopyDest), draw::group_digits(dm.len()), fmt_time(dm.modified().ok())));
         b.separator();
         let remember = b.checkbox(msg(MsgId::MCopyRememberChoice), false);
         b.separator();
-        let first = b.buttons(
-            &[
-                msg(MsgId::MCopyOverwrite),
-                msg(MsgId::MCopySkip),
-                msg(MsgId::MCopyRename),
-                msg(MsgId::MCopyAppend),
-                msg(MsgId::MCopyOnlyNewerFiles),
-                msg(MsgId::MCopyCancel),
-            ],
-            0,
-        );
+        let first = b.buttons(&labels, 0);
         let mut d = b.build();
         let r = d.run(self.ui);
         self.last = None;
