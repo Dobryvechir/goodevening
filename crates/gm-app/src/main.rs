@@ -37,6 +37,8 @@ fn modules() -> Vec<Box<dyn Module>> {
     v.push(Box::new(mod_ssh_panel::SshPanel));
     #[cfg(feature = "db_panel")]
     v.push(Box::new(mod_db_panel::DbPanel));
+    #[cfg(feature = "s3_panel")]
+    v.push(Box::new(mod_s3_panel::S3Panel));
     #[cfg(feature = "shell_menu")]
     v.push(Box::new(mod_shell_menu::ShellMenu));
     v

@@ -27,6 +27,7 @@ members = [
     "crates/modules/mod-shell-menu",
     "crates/modules/mod-ssh-panel",
     "crates/modules/mod-db-panel",
+    "crates/modules/mod-s3-panel",
     "tools/lng-convert",
     "tools/hlf-convert",
     "tools/palette-convert",
@@ -34,7 +35,7 @@ members = [
 default-members = ["crates/gm-app"]
 
 [workspace.package]
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 rust-version = "1.90"
 license = "BSD-3-Clause"
@@ -67,6 +68,7 @@ mod-panel-tools = { path = "crates/modules/mod-panel-tools" }
 mod-shell-menu = { path = "crates/modules/mod-shell-menu" }
 mod-ssh-panel = { path = "crates/modules/mod-ssh-panel" }
 mod-db-panel = { path = "crates/modules/mod-db-panel" }
+mod-s3-panel = { path = "crates/modules/mod-s3-panel" }
 
 crossterm = "0.28"
 ratatui = { version = "0.29", default-features = false, features = ["crossterm"] }
@@ -108,6 +110,14 @@ data-encoding = "2"
 # Databases panel: pure-Rust clients (no C libraries needed).
 mysql = { version = "28", default-features = false, features = ["minimal-rust", "client_ed25519"] }
 postgres = "0.19"
+# S3 Storage panel: blocking HTTP client (rustls + "ring", certificates of the system).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+roxmltree = "0.21"
+serde_json = "1"
+ring = "0.17"
+md-5 = "0.11"
+mime_guess = { version = "2", default-features = false }
 
 [profile.release]
 lto = "thin"

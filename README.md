@@ -442,6 +442,7 @@ Each module is a crate behind a Cargo feature of `gm-app` (all on by default):
 | `network_panel` | network | network drives/mounts (`net:`, drive menu) |
 | `ssh_panel` | NetBox | SSH + SFTP: saved connections in the drive menu (`ssh:`), see below |
 | `db_panel` | — | Databases: MariaDB and PostgreSQL tables and views as a panel, see below |
+| `s3_panel` | — | S3 Storage: buckets and objects of S3-compatible servers as a panel (`s3:`), see below |
 | `compare` | compare | compare folders (selects differing files) |
 | `cmd_prefixes` | farcmds | `view:` `edit:` `goto:` `clip:` `run:` `whereis:` `link:` |
 | `editor_tools` | editcase, brackets, autowrap, align, drawline | change case, matching bracket, wrap, align, frame |
@@ -539,6 +540,46 @@ folder; editing and saving them never changes the database.
 
 The connection is checked before every operation and opened again if the
 server has closed it. Leaving the panel closes it.
+
+#### S3 Storage
+
+Alt+F1/Alt+F2 → **S3 Storage** lists the saved storages (stored in `s3.toml`
+in the gm profile): Enter opens, Ins/+ adds, F4 edits, Del deletes. A storage
+has:
+
+- an optional *name*;
+- an *endpoint*, `http[s]://host[:port][/route]`. `https` uses the
+  certificates the system trusts;
+- an optional *region* (`us-east-1` if empty);
+- an *access key* and a *secret key* (if the secret key is empty or wrong, gm
+  asks for it);
+- an optional *folder*, `bucket[/folder]`, where the panel starts. Set it if
+  the keys may not list the buckets;
+- an optional *command token*, the `S3_EXEC_TOKEN` of the server.
+
+The secret key and the token are stored base64-encoded, which is not
+encryption.
+
+The top level of the panel shows the buckets, below them are the objects as
+files and folders. F5/F6 copy and move files and folders in both directions
+(large files in parts; if some files fail, the rest are still copied and the
+failures are listed), Shift+F6 renames or moves inside the storage (it copies
+and then deletes, as S3 cannot rename), F7 creates a folder or, at the top, a
+bucket, and F8 deletes. Deleting a bucket always asks first; F6 on a bucket
+only copies it. F3/F4 work on a local copy, and each save in the editor uploads
+it again. S3 has no folders: a folder disappears with its last file unless it
+was created with F7. Existing files are overwritten without a question.
+`s3:name[/bucket/folder]` on the command line opens a saved storage.
+
+Command lines run on the server in the folder of the panel, if the server has
+the `/_exec` extension and the token is set. Output and errors appear as they
+come, typed lines go to the program, Ctrl+C ends it, Ctrl+Z or Ctrl+D closes
+its input, and an exit code other than 0 is shown; a command ending with `&`
+runs in the background. The token gives full access to the server's computer and
+is sent as is, so use `https` outside a trusted network. Enter runs `.exe`,
+`.com`, `.bat` and `.cmd` files on Windows servers and `.sh` and `.run` files on
+others; it views all other files.
+
 ## Not included (by design)
 
 Lua macros, the plugin API and DLL loading, Far 1.x/2.x compatibility,
